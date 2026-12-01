@@ -1,0 +1,66 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SIRR Together · harness</title>
+<link rel="stylesheet" href="../media/session.css"><link rel="stylesheet" href="../media/together.css">
+<script>
+// The extension's part (src/session.js), played with fetch() through serve_session.py.
+(function () {
+  const q = new URLSearchParams(location.search);
+  const dark = q.get("theme") === "dark";
+  const vars = dark ? {
+    "editor-background": "#1f1f1f", "foreground": "#cccccc", "descriptionForeground": "#9d9d9d", "panel-border": "#2b2b2b",
+    "focusBorder": "#0078d4", "button-background": "#0078d4", "button-foreground": "#ffffff", "sideBar-background": "#181818",
+    "list-activeSelectionBackground": "#04395e", "list-activeSelectionForeground": "#ffffff", "list-inactiveSelectionBackground": "#37373d",
+    "list-hoverBackground": "#2a2d2e", "editorWarning-foreground": "#cca700", "editorError-foreground": "#f14c4c", "charts-purple": "#b180d7", "charts-blue": "#3794ff", "charts-green": "#89d185", "charts-orange": "#d18616", "charts-red": "#f14c4c", "charts-yellow": "#cca700",
+    "badge-background": "#616161", "badge-foreground": "#f8f8f8", "diffEditor-insertedTextBackground": "#9ccc2c33", "testing-iconPassed": "#73c991",
+    "toolbar-hoverBackground": "#5a5d5e50", "widget-shadow": "#0000005c" } : {
+    "editor-background": "#ffffff", "foreground": "#3b3b3b", "descriptionForeground": "#717171", "panel-border": "#e5e5e5",
+    "focusBorder": "#005fb8", "button-background": "#005fb8", "button-foreground": "#ffffff", "sideBar-background": "#f8f8f8",
+    "list-activeSelectionBackground": "#e8e8e8", "list-activeSelectionForeground": "#000000", "list-inactiveSelectionBackground": "#e4e6f1",
+    "list-hoverBackground": "#f2f2f2", "editorWarning-foreground": "#bf8803", "editorError-foreground": "#e51400", "charts-purple": "#652d90", "charts-blue": "#1a85ff", "charts-green": "#388a34", "charts-orange": "#d18616", "charts-red": "#e51400", "charts-yellow": "#bf8803",
+    "badge-background": "#cccccc", "badge-foreground": "#3b3b3b", "diffEditor-insertedTextBackground": "#9ccc2c40", "testing-iconPassed": "#388a34",
+    "toolbar-hoverBackground": "#b8b8b850", "widget-shadow": "#00000029" };
+  const style = document.createElement("style");
+  style.textContent = `:root { ${Object.entries(vars).map(([k, v]) => `--vscode-${k}: ${v};`).join(" ")}
+    --vscode-font-family: -apple-system, "Segoe UI", sans-serif; --vscode-font-size: 13px;
+    --vscode-editor-font-family: Menlo, Consolas, monospace; --vscode-editor-font-size: 12px; }`;
+  document.head.appendChild(style);
+  window.harnessLog = [];
+  let state = {};
+  window.acquireVsCodeApi = () => ({
+    getState: () => state, setState: s => { state = s; },
+    postMessage: async m => {
+      window.harnessLog.push(m);
+      const reply = data => window.postMessage(data, "*");
+      if (m.type === "ready" && q.get("together") !== null) {
+        const found = await (await fetch(`/api/together?path=${encodeURIComponent(q.get("together"))}`)).json();
+        reply({ type: "open", paths: found.map(s => s.path), title: "Together · harness", live: q.get("live") === "1" });
+      } else if (m.type === "ready") {
+        let path = q.get("path");
+        if (!path) {
+          const root = await (await fetch("/api/list?path=")).json();
+          const run = (root.configs || [])[0];
+          const list = await (await fetch(`/api/list?path=${encodeURIComponent(run.name)}`)).json();
+          path = `${run.name}/${list.sessions[0].name}`;
+        }
+        reply({ type: "open", path });
+      } else if (m.type === "call") {
+        const url = `/api/${m.name}?` + new URLSearchParams(m.query);
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(await r.text());
+          const data = m.as === "bytes" ? await r.arrayBuffer() : m.as === "text" ? await r.text() : await r.json();
+          reply({ type: "reply", id: m.id, ok: true, data });
+        } catch (e) { reply({ type: "reply", id: m.id, ok: false, error: String(e.message || e) }); }
+      }
+    } });
+})();
+</script>
+</head><body><div class="app">
+  <div class="bar" id="bar"><span class="mut">Loading…</span></div>
+  <canvas class="tl" id="tl"></canvas>
+  <div class="tbody"><div class="tleft" id="left"><div class="head"><span>time</span><span>session</span><span>#</span><span></span></div>
+    <div class="list" id="list" tabindex="0"><div class="spacer" id="spacer"></div></div></div>
+    <div class="tright"><div class="sec"><span>Messages</span><span class="r">
+      <button class="ib" data-a="expand" title="Expand all (e)" aria-label="Expand all (e)">⊞</button><button class="ib" data-a="collapse" title="Collapse all (c)" aria-label="Collapse all (c)">⊟</button></span></div>
+    <div class="cols" id="cols"></div></div></div>
+</div><script src="../media/look.js"></script><script src="../media/together.js"></script></body></html>

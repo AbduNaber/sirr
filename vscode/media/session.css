@@ -1,0 +1,167 @@
+/* The session tab (D-34): VS Code's colours and fonts only. */
+:root {
+  --row: 20px;
+  --warn: var(--vscode-editorWarning-foreground, #bf8803);
+  --err: var(--vscode-editorError-foreground, #e51400);
+  --unm: var(--vscode-charts-purple, #8a5cd1);
+  --drop: var(--vscode-charts-purple, #8a5cd1);
+  --acc: var(--vscode-focusBorder, #007fd4);
+  --mut: var(--vscode-descriptionForeground, #717171);
+  --bd: var(--vscode-panel-border, var(--vscode-editorGroup-border, #8884));
+  --sel: var(--vscode-list-activeSelectionBackground, #0060c0);
+  --selfg: var(--vscode-list-activeSelectionForeground, #fff);
+  --inact: var(--vscode-list-inactiveSelectionBackground, #8883);
+  --hov: var(--vscode-list-hoverBackground, #8882);
+  --chg: var(--vscode-diffEditor-insertedTextBackground, #9ccc2c33);
+  --side: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --ok: var(--vscode-testing-iconPassed, #388a34);
+  /* D-52: the colours of the send form's look, from the theme (src/forms.js) */
+  --bg: var(--vscode-editor-background); --fg: var(--vscode-foreground);
+  --strong: var(--vscode-editor-foreground, var(--fg)); --deep: var(--vscode-input-background);
+  --panel: color-mix(in srgb, var(--fg) 6%, var(--bg)); --edge: var(--vscode-contrastBorder, transparent);
+  --quiet: color-mix(in srgb, var(--fg) 30%, var(--panel));
+}
+@supports (color: rgb(from red r g b)) {
+  /* white on a dark background, black on a light one (and the other way round for --deep) */
+  :root { --strong: rgb(from var(--vscode-editor-background) clamp(0, (128 - r) * 8 + 128, 255) clamp(0, (128 - g) * 8 + 128, 255) clamp(0, (128 - b) * 8 + 128, 255));
+          --deep: rgb(from var(--vscode-editor-background) clamp(0, (r - 128) * 8 + 128, 255) clamp(0, (g - 128) * 8 + 128, 255) clamp(0, (b - 128) * 8 + 128, 255)); }
+}
+html, body { height: 100%; margin: 0; padding: 0; }
+body { background: var(--vscode-editor-background); color: var(--vscode-foreground); font: var(--vscode-font-size, 13px)/1.4 var(--vscode-font-family); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+/* D-52: the bar, the timeline, Rule hits and the message are panels on a lighter ground,
+   7px apart; the list keeps the editor's ground in a thin frame and has no row tones. */
+.app { height: 100%; box-sizing: border-box; padding: 8px 10px 10px; display: grid; grid-template-rows: auto 38px minmax(0, 1fr); gap: 7px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 11px; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; }
+.bar .name { font-weight: 600; color: var(--strong); }
+.bar .sp { flex: 1; }
+.mut { color: var(--mut); }
+.live { color: color-mix(in srgb, var(--ok) 55%, var(--strong)); font-weight: 600; letter-spacing: .03em; padding: 0 10px 0 8px; border-radius: 10px;
+  background: color-mix(in srgb, var(--ok) 22%, var(--bg)); border: 1px solid var(--edge); }
+/* NO DATA in the warning colour (the terminal's NO DATA); the numbers keep their width. */
+.live.nodata { color: var(--warn); }
+.live.nodata { background: color-mix(in srgb, var(--warn) 16%, var(--bg)); }
+.bar [data-rate] { font-variant-numeric: tabular-nums; }
+.ended { color: var(--mut); }
+.seg { display: inline-flex; border: 1px solid var(--vscode-button-border, var(--quiet)); border-radius: 4px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 1px 10px; }
+.seg button + button { border-left: 1px solid var(--quiet); }
+.seg button[aria-pressed="true"] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--vscode-contrastBorder, var(--quiet)); border-radius: 4px; background: transparent; padding: 0 10px; height: 20px; font-size: 12px; }
+.chip i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.chip[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
+.chip.rule { border-color: var(--warn); color: var(--warn); }
+/* Warnings above zero: an amber pill (colour only where something occurred) */
+.chip.has { border-radius: 10px; border-color: var(--edge); background: color-mix(in srgb, var(--warn) 16%, var(--bg)); color: color-mix(in srgb, var(--warn) 22%, var(--strong)); }
+canvas.tl { width: 100%; height: 38px; display: block; cursor: pointer; background: var(--panel); border-radius: 5px; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 7px var(--right, 320px); min-height: 0; }
+.left { display: grid; grid-template-rows: 22px minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; position: relative; border: 1px solid var(--bd); border-radius: 5px; }
+.head, .row { display: grid; grid-template-columns: 88px 100px 18px minmax(0, 1fr); gap: 8px; padding: 0 12px; align-items: center; white-space: nowrap; }
+.head { color: var(--strong); font-size: 11.5px; font-weight: 600; background: color-mix(in srgb, var(--deep) 45%, var(--bg)); }
+/* 0.23.4: in a narrow tab the header ran over Rule hits; cells end with "…" instead. */
+.head, .row { overflow: hidden; }
+.head > span, .row > span, .sec > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; white-space: nowrap; }
+.list { overflow: auto; position: relative; outline: none; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); }
+.spacer { position: relative; }
+.row { position: absolute; left: 0; right: 0; height: var(--row); cursor: default; }
+.row:hover { background: var(--hov); }
+.row.sel { background: var(--inact); font-weight: 600; }
+.list:focus .row.sel { background: var(--sel); color: var(--selfg); }
+.row .t { color: var(--mut); }
+.list:focus .row.sel .t, .list:focus .row.sel .s { color: inherit; }
+.row .s { overflow: hidden; text-overflow: ellipsis; color: var(--mut); font-family: var(--vscode-font-family); font-size: 12px; }
+.row .s.w, .mk.w { color: var(--warn); } .row .s.e, .mk.e { color: var(--err); } .row .s.u, .mk.u { color: var(--unm); }
+.mk.c { color: var(--acc); }
+.pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; border: 0; border-radius: 12px; padding: 3px 14px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); box-shadow: 0 2px 6px var(--vscode-widget-shadow, #0005); }
+/* A short note of a jump that found nothing (] [ ← →). */
+.toast { position: absolute; left: 50%; transform: translateX(-50%); top: 28px; max-width: 90%; padding: 4px 12px; border-radius: 4px; background: var(--vscode-editorWidget-background, var(--side)); color: var(--vscode-editorWidget-foreground, inherit); border: 1px solid var(--vscode-editorWidget-border, var(--bd)); box-shadow: 0 2px 6px var(--vscode-widget-shadow, #0005); font-family: var(--vscode-font-family); font-size: 12px; pointer-events: none; }
+.toast[hidden] { display: none; }
+.split { cursor: col-resize; background: transparent; border-radius: 2px; margin: 0 2px; }
+.split:hover, .split.drag { background: var(--acc); }
+/* the right side: two panels, Rule hits and the message (its title, then its tree) */
+.right { background: transparent; display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; min-width: 0; }
+.hits { background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; margin-bottom: 7px; }
+.sec { display: flex; align-items: center; gap: 6px; padding: 6px 11px 3px; font-size: 12.5px; font-weight: 600; color: var(--strong);
+  background: var(--panel); border: 1px solid var(--edge); border-bottom: 0; border-radius: 5px 5px 0 0; }
+.msg { background: var(--panel); border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 5px 5px; }
+/* D-53: the search box under the message panel's title, a darker well as the send form's inputs
+   (src/forms.js); the rows that agree are marked as VS Code's Find marks, the current one more
+   strongly; nothing is hidden. */
+.sec { flex-wrap: wrap; }
+.find { flex: 1 0 100%; display: flex; align-items: center; gap: 2px; margin: 5px 0 4px; font-weight: 400; color: var(--fg); }
+.find input { flex: 1; min-width: 0; height: 24px; box-sizing: border-box; margin-right: 4px; padding: 0 9px; border-radius: 4px;
+  font: 12px var(--vscode-editor-font-family); background: color-mix(in srgb, var(--bg) 75%, var(--deep)); color: var(--vscode-input-foreground, var(--fg));
+  border: 1px solid var(--vscode-input-border, var(--quiet)); }
+.find input:focus { outline: 1px solid var(--acc); outline-offset: -1px; }
+.find input::placeholder { color: var(--vscode-input-placeholderForeground, var(--mut)); }
+.find .fcount { color: var(--mut); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 4px; }
+.find .fcount.none { color: var(--vscode-errorForeground, var(--err)); }
+.find .ib:disabled { opacity: .4; cursor: default; background: none; }
+.f.fm .k { background: var(--vscode-editor-findMatchHighlightBackground, #ea5c0055); border-radius: 2px; padding: 0 2px; margin: 0 -2px; }
+.f.fcur .k { background: var(--vscode-editor-findMatchBackground, #9e6a03); outline: 1px solid var(--vscode-editor-findMatchBorder, var(--acc)); }
+.f .ty { color: var(--mut); }
+.f.proto .k { font-weight: 600; color: var(--strong); }
+.sec .r { margin-left: auto; font-weight: 400; text-transform: none; display: flex; gap: 2px; }
+.ib { border: 0; background: none; padding: 0 4px; border-radius: 3px; min-width: 20px; height: 20px; }
+.ib .uic { display: inline-flex; vertical-align: middle; }
+.uic .lt { display: none; }
+body.vscode-light .uic .lt, body.vscode-high-contrast-light .uic .lt { display: inline; }
+body.vscode-light .uic .dk, body.vscode-high-contrast-light .uic .dk { display: none; }
+.ib:hover { background: var(--vscode-toolbar-hoverBackground, var(--hov)); }
+/* The one line of the rule hits: a link to the Rule hits view of SIRR Details (the list is there). */
+.hits { min-height: 0; }
+.hitline { display: flex; gap: 6px; align-items: center; width: 100%; padding: 4px 10px; border: 0; background: transparent; text-align: left;
+  cursor: pointer; white-space: nowrap; font-size: 12px; color: var(--vscode-textLink-foreground); }
+.hitline:hover .lb, .hitline:focus-visible .lb { color: var(--vscode-textLink-activeForeground, var(--vscode-textLink-foreground)); text-decoration: underline; }
+.hitline:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.hitline .lb { overflow: hidden; text-overflow: ellipsis; }
+.hitline .n { margin-left: auto; }
+.badge { font-size: 10.5px; padding: 0 6px; border-radius: 8px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
+.badge.w { background: var(--warn); color: var(--vscode-editor-background); }
+.msg { overflow: auto; padding-bottom: 12px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); }
+.minfo { padding: 2px 10px 6px; color: var(--mut); font-family: var(--vscode-font-family); font-size: 12px; }
+.alert { padding: 2px 10px; font-family: var(--vscode-font-family); font-size: 12px; white-space: normal; }
+.alert.w { color: var(--warn); } .alert.e { color: var(--err); } .alert.u { color: var(--unm); }
+/* D-55: the warnings of the message, one line always there and as high with none as with many
+   (the rows below do not move): a quiet row in the warning tint, pale with none. A click opens
+   their list (the .alert.w lines) below it. */
+.wline { display: flex; align-items: center; gap: 8px; width: 100%; height: 22px; box-sizing: border-box; padding: 0 10px; margin: 0;
+  border: 0; border-radius: 0; background: transparent; text-align: left; white-space: nowrap; overflow: hidden;
+  font-family: var(--vscode-font-family); font-size: 12px; line-height: 22px; color: var(--mut); }
+.wline.none { cursor: default; opacity: .75; }
+.wline.w { color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, transparent); }
+.wline.w:hover { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.wline:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.wline .n { flex: none; }
+.wline .lb { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.f { display: flex; align-items: center; gap: 4px; height: 20px; padding-right: 6px; white-space: nowrap; cursor: default; position: relative; }
+.f:hover { background: var(--hov); }
+.f.on { background: var(--inact); }
+.f .tw { width: 14px; text-align: center; color: var(--mut); flex: none; cursor: pointer; }
+.f .k { overflow: hidden; text-overflow: ellipsis; }
+.f .v { margin-left: auto; padding-left: 10px; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+.f.chg .v { background: var(--chg); border-radius: 2px; padding: 0 4px; }
+.f .old { color: var(--mut); font-size: 11px; max-width: 30%; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.f.bad .k, .f.bad .v { color: var(--err); }
+.f .acts { display: none; gap: 1px; }
+.f:hover .acts { display: inline-flex; }
+.empty { padding: 16px; color: var(--mut); }
+.note { padding: 6px 10px; color: var(--mut); font-family: var(--vscode-font-family); font-size: 12px; white-space: normal; }
+.err { color: var(--err); padding: 16px; white-space: pre-wrap; }
+/* A session still recorded whose rules file changed: a chip in the bar, in the warning colour. */
+.chip.warnchip { border-color: var(--warn); color: var(--warn); cursor: default; }
+/* The keys guide (?, media/look.js): a narrow list on the right of the page, its full height,
+   its own scroll; the page stays visible and keeps running on the left, and its keys keep working
+   (the guide takes no focus). On a narrow page it covers the whole width. */
+.keys { position: fixed; top: 0; right: 0; bottom: 0; width: 300px; z-index: 30; overflow-y: auto; box-sizing: border-box; padding: 10px 12px;
+  background: var(--vscode-sideBar-background, var(--vscode-panel-background, var(--vscode-editor-background))); color: var(--vscode-sideBar-foreground, var(--vscode-foreground));
+  border-left: 1px solid var(--vscode-sideBar-border, var(--vscode-panel-border, var(--bd))); box-shadow: -2px 0 6px var(--vscode-widget-shadow, #0003); }
+@media (max-width: 600px) { .keys { width: 100%; border-left: 0; } }
+.keys .khead { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.keys .ktitle { font-weight: 600; }
+.keys section { margin-bottom: 10px; }
+.keys h3 { font-size: 11px; font-weight: 600; margin: 0 0 3px; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
+.keys table { border-collapse: collapse; width: 100%; }
+.keys td { padding: 2px 8px 2px 0; vertical-align: top; font-size: 12px; }
+.keys td:first-child { white-space: nowrap; width: 1%; }
+.keys kbd { font-family: var(--vscode-editor-font-family); font-size: 11px; padding: 0 4px; border: 1px solid var(--vscode-widget-border, var(--bd)); border-radius: 3px; }

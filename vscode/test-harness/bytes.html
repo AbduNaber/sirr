@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- The Bytes view of SIRR Details (src/bytes.js) outside VS Code, to check it by eye
+     (vscode/TESTING.md): serve the vscode/ folder, e.g. `python -m http.server -d vscode 8775`,
+     and open http://127.0.0.1:8775/test-harness/bytes.html. Parameters: theme=dark|light,
+     hover=N (the mouse on byte N, as a mouseover), field=PATH (the field the session tab selected), width=PX (default 420).
+     The data is one message of the built-in demo protocol (its fields, ranges and schema types),
+     answered as the extension would. Not packaged in the .vsix. -->
+<html><head><meta charset="utf-8"><title>SIRR Bytes view · harness</title></head>
+<body>
+<script>
+window.SAMPLE = {"hex":"0x44 0x4d 0x02 0x01 0x00 0x00 0x00 0x01 0x00 0x00 0x01 0x8b 0xcf 0xe5 0x68 0x7b 0x55 0x53 0x45 0x4e 0x53 0x4f 0x52 0x30 0x31 0xab 0xcd 0x00 0x02 0x01 0x01 0xff 0xfe 0x1d 0xc0 0x3f 0xc0 0x00 0x00 0xc0 0x10 0x00 0x00 0x02 0x03 0x00 0x00 0x00 0x2a 0x00 0x00 0x00 0x00 0x41 0x00 0x00 0x00 0x02 0x01 0x02 0xff 0xff","ranges":[{"path":"header","start":0,"end":16},{"path":"header.magic","start":0,"end":2},{"path":"header.version","start":2,"end":3},{"path":"header.message_type","start":3,"end":4},{"path":"header.sequence","start":4,"end":8},{"path":"header.timestamp_ms","start":8,"end":16},{"path":"status","start":16,"end":17},{"path":"status.mode","start":16,"end":17},{"path":"status.active","start":16,"end":17},{"path":"status.fault","start":16,"end":17},{"path":"status.reserved","start":16,"end":17},{"path":"device_name","start":17,"end":25},{"path":"extension","start":25,"end":27},{"path":"num_samples","start":27,"end":29},{"path":"samples","start":29,"end":57},{"path":"samples[0]","start":29,"end":43},{"path":"samples[0].channel","start":29,"end":30},{"path":"samples[0].kind","start":30,"end":31},{"path":"samples[0].value","start":31,"end":35},{"path":"samples[0].position","start":35,"end":43},{"path":"samples[0].position.x","start":35,"end":39},{"path":"samples[0].position.y","start":39,"end":43},{"path":"samples[1]","start":43,"end":57},{"path":"samples[1].channel","start":43,"end":44},{"path":"samples[1].kind","start":44,"end":45},{"path":"samples[1].value","start":45,"end":49},{"path":"samples[1].position","start":49,"end":57},{"path":"samples[1].position.x","start":49,"end":53},{"path":"samples[1].position.y","start":53,"end":57},{"path":"num_tags","start":57,"end":58},{"path":"tags","start":58,"end":62},{"path":"tags[0]","start":58,"end":60},{"path":"tags[1]","start":60,"end":62}],"fields":{"header":{"magic":"444d","version":2,"message_type":{"name":"telemetry","value":1},"sequence":1,"timestamp_ms":1700000000123},"status":{"mode":{"name":"running","value":2},"active":true,"fault":false,"reserved":5,"_raw":"55"},"device_name":"SENSOR01","extension":43981,"num_samples":2,"samples":[{"channel":1,"kind":{"name":"temperature","value":1},"value":-123456,"position":{"x":1.5,"y":-2.25}},{"channel":2,"kind":{"name":"voltage","value":3},"value":42,"position":{"x":0.0,"y":8.0}}],"num_tags":2,"tags":[258,65535],"is_heartbeat":false},"schema":[{"path":"header","kind":"structure","type":"header","describe":"header"},{"path":"header.magic","kind":"bytes","type":"","describe":"bytes (hex)"},{"path":"header.version","kind":"integer","type":"u1","describe":"u1: 0 .. 255"},{"path":"header.message_type","kind":"enum","type":"u1","describe":"enum message_type: telemetry (1), status (2), heartbeat (3)"},{"path":"header.sequence","kind":"integer","type":"u4","describe":"u4: 0 .. 4294967295"},{"path":"header.timestamp_ms","kind":"integer","type":"u8","describe":"u8: 0 .. 18446744073709551615"},{"path":"status","kind":"structure","type":"status_flags","describe":"status_flags"},{"path":"status.mode","kind":"enum","type":"b3","describe":"enum operating_mode: idle (0), standby (1), running (2), fault (3)"},{"path":"status.active","kind":"boolean","type":"b1","describe":"boolean: true or false"},{"path":"status.fault","kind":"boolean","type":"b1","describe":"boolean: true or false"},{"path":"status.reserved","kind":"integer","type":"b3","describe":"b3: 0 .. 7"},{"path":"device_name","kind":"string","type":"str","describe":"text"},{"path":"extension","kind":"integer","type":"u2","describe":"u2: 0 .. 65535"},{"path":"num_samples","kind":"integer","type":"u2","describe":"u2: 0 .. 65535"},{"path":"samples[*]","kind":"structure","type":"sample","describe":"sample"},{"path":"samples[*].channel","kind":"integer","type":"u1","describe":"u1: 0 .. 255"},{"path":"samples[*].kind","kind":"enum","type":"u1","describe":"enum sample_kind: temperature (1), pressure (2), voltage (3)"},{"path":"samples[*].value","kind":"integer","type":"s4","describe":"s4: -2147483648 .. 2147483647"},{"path":"samples[*].position","kind":"structure","type":"vector","describe":"vector"},{"path":"samples[*].position.x","kind":"float","type":"f4","describe":"f4: number"},{"path":"samples[*].position.y","kind":"float","type":"f4","describe":"f4: number"},{"path":"num_tags","kind":"integer","type":"u1","describe":"u1: 0 .. 255"},{"path":"tags[*]","kind":"integer","type":"u2","describe":"u2: 0 .. 65535"},{"path":"is_heartbeat","kind":"computed","type":"","describe":"computed by the schema"}]};
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const theme = q.get("theme") === "dark" ? "dark" : "light";
+  const vars = theme === "dark" ? {  // Dark Modern
+    "foreground": "#cccccc", "editor-foreground": "#cccccc", "descriptionForeground": "#9d9d9d", "errorForeground": "#f85149",
+    "textCodeBlock-background": "#2b2b2b", "widget-border": "#313131", "editor-hoverHighlightBackground": "#264f7840",
+    "editorHoverWidget-background": "#202020", "editorHoverWidget-foreground": "#cccccc", "editorHoverWidget-border": "#454545",
+    "sideBar-background": "#181818", "contrastActiveBorder": "transparent" } : {  // Light Modern
+    "foreground": "#3b3b3b", "editor-foreground": "#3b3b3b", "descriptionForeground": "#717171", "errorForeground": "#f85149",
+    "textCodeBlock-background": "#f2f2f2", "widget-border": "#e5e5e5", "editor-hoverHighlightBackground": "#add6ff26",
+    "editorHoverWidget-background": "#f8f8f8", "editorHoverWidget-foreground": "#3b3b3b", "editorHoverWidget-border": "#c8c8c8",
+    "sideBar-background": "#f8f8f8", "contrastActiveBorder": "transparent" };
+  const source = await (await fetch("../src/bytes.js")).text();
+  const module = { exports: {} };
+  new Function("module", "require", source)(module, () => ({ momentText: t => String(t) }));
+  const B = window.B = module.exports;
+  const css = Object.entries(vars).map(([k, v]) => `--vscode-${k}: ${v};`).join(" ");
+  const host = `<style nonce="N0NCE">html { ${css} --vscode-font-family: -apple-system, "Segoe UI", sans-serif; --vscode-font-size: 13px;
+      --vscode-editor-font-family: Menlo, Consolas, monospace; --vscode-editor-font-size: 12px; background: var(--vscode-sideBar-background);
+      color-scheme: ${theme}; } body { width: ${Number(q.get("width")) || 420}px; height: 560px !important; }</style>
+    <script nonce="N0NCE">window.posted = []; window.acquireVsCodeApi = () => ({ postMessage: m => { posted.push(m); harnessAnswer(m); }, getState: () => ({}), setState() {} });<\/script>`;
+  const content = { path: "demo@5005/20261201-090000", n: 6, field: q.get("field") || null,
+                    record: { payload_hex: SAMPLE.hex, timestamp: "Dec 1 09:12:05.185", source_ip: "127.0.0.1", source_port: 54789, decode_status: "decoded" } };
+  const key = B.rangesKey(content);
+  window.harnessAnswer = m => setTimeout(() => {
+    if (m.type === "ready") {
+      window.postMessage({ type: "bytes", ...B.bytesContent(content) }, "*");
+      setTimeout(() => {
+        window.postMessage({ type: "ranges", key, ranges: SAMPLE.ranges }, "*");
+        const at = Number(q.get("hover"));
+        if (q.get("hover") !== null) setTimeout(() => {
+          const n = document.querySelector("#dump .l").getElementsByTagName("i").length;
+          document.querySelectorAll("#dump .l")[Math.floor(at / n)].getElementsByTagName("i")[at % n].dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+        }, 100);
+      }, 30);
+    }
+    if (m.type === "details") window.postMessage({ type: "details", key: m.key, fields: SAMPLE.fields, types: B.schemaTypes(SAMPLE.schema) }, "*");
+  }, 0);
+  const html = B.bytesHtml("N0NCE", "'self'")
+    .replace("<script nonce", host + "<script nonce").replace("<body ", `<body class="vscode-${theme}" `);
+  document.open(); document.write(html); document.close();
+})();
+</script>
+</body></html>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- SIRR activity-bar glyph: the logo's block S (same cuts and tilt) with a short extrusion up-left, cut off by a thin gap -->
+  <defs>
+    <path id="f" d="M12.6,0 12.6,3.7 3.7,3.7 3.7,6.95 11.19,6.95 12.6,8.36 12.6,14.78 9.78,17.6 0,17.6 0,13.9 8.9,13.9 8.9,10.65 1.41,10.65 0,9.24 0,2.82 2.82,0Z"/>
+    <g id="e"><path d="M0,17.6 0,13.9 -2.7,12.15 -2.7,15.85Z"/><path d="M1.41,10.65 0,9.24 0,2.82 2.82,0 12.6,0 9.9,-1.75 0.12,-1.75 -2.7,1.07 -2.7,7.49 -1.29,8.9Z"/></g>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="32"><rect x="-4" y="-4" width="32" height="32" fill="#fff"/><use href="#f" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/></mask>
+  </defs>
+  <g transform="translate(12 12) skewY(-6) translate(-12 -12) translate(7.35,4.27)"><use href="#e" fill="currentColor" mask="url(#gap)"/><use href="#f" fill="currentColor"/></g>
+</svg>
+

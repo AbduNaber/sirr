@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=77"]  # 77: the SPDX "license" and "license-files" fields
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sirr"
+description = "Receive, decode and monitor binary UDP messages using Kaitai Struct parsers."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Samet Yildiz" }]
+keywords = ["udp", "binary", "kaitai-struct", "imhex", "protocol", "decoder", "monitor", "recorder"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Networking :: Monitoring",
+    "Topic :: Software Development :: Testing",
+]
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = [
+    # Runtime for Kaitai-generated parsers; must match the compiler version (0.11).
+    "kaitaistruct>=0.11,<0.12",
+    # Terminal monitor (required by the specification).
+    "rich>=13.7",
+    # Reading .ksy schemas (YAML) for the rules template and `rules check`;
+    # Kaitai Struct itself has no Python reader for its schema files.
+    "PyYAML>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/zdlys/sirr"
+Documentation = "https://github.com/zdlys/sirr/blob/main/docs/USER-GUIDE.md"
+Issues = "https://github.com/zdlys/sirr/issues"
+Changelog = "https://github.com/zdlys/sirr/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+# pytest-xdist: parallel test runs (pytest -n auto); for development only.
+dev = ["pytest>=8", "pytest-xdist>=3.5"]
+
+[project.scripts]
+sirr = "sirr.cli:main"
+# The ImHex pattern converter is used through `sirr protocol add`;
+# developers can still run it alone with `python -m hexpat2ksy`.
+
+[tool.setuptools.dynamic]
+version = { attr = "sirr.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sirr = ["viewer/source/*", "demo/demo_protocol.ksy", "demo/demo_message.bin", "demo/demo_with_rule.rules.ini"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = [
+    "performance: timing and capacity tests (deselect with -m \"not performance\")",
+    "browser: the viewer in a headless Chromium, skipped without one (deselect with -m \"not browser\")",
+    "slow: takes seconds (browser, performance, end to end, stability, long comparisons); the quick run is -m \"not slow\"",
+]

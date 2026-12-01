@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- The forms of the extension (src/forms.js) outside VS Code, to check them by eye
+     (vscode/TESTING.md): serve the vscode/ folder, e.g. `python -m http.server -d vscode 8765`,
+     and open http://127.0.0.1:8765/test-harness/. Each form is drawn in a frame of about
+     1000 x 700 with VS Code's Light+ or Dark+ colors; the frame's acquireVsCodeApi is a stub
+     that answers as the extension would, with the same pure functions. Fake data only. -->
+<html><head><meta charset="utf-8"><title>SIRR forms harness</title>
+<style>
+  body { margin: 0; font: 13px system-ui, sans-serif; background: #ddd; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid #bbb; flex-wrap: wrap; }
+  header button[aria-pressed="true"] { background: #0e639c; color: #fff; }
+  main { display: grid; grid-template-columns: 1000px 1fr; gap: 10px; padding: 10px; }
+  iframe { width: 1000px; height: 700px; border: 1px solid #888; background: #fff; }
+  #log { font: 11px ui-monospace, Menlo, monospace; white-space: pre-wrap; background: #fff; border: 1px solid #bbb; padding: 6px; height: 688px; overflow: auto; }
+  body.frame-only header, body.frame-only #log { display: none; }
+  body.frame-only main { display: block; padding: 0; }
+  body.frame-only iframe { width: 100vw; height: 100vh; border: 0; display: block; }
+</style></head>
+<body>
+<header><strong>SIRR forms</strong>
+  <span id="forms"></span>
+  <span style="flex:1"></span>
+  <button data-theme="light">Light+</button><button data-theme="dark">Dark+</button>
+</header>
+<main><iframe id="frame" title="form"></iframe><div id="log"></div></main>
+<script src="../src/forms.js"></script>
+<script src="harness.js"></script>
+</body></html>

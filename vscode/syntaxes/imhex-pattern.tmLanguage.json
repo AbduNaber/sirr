@@ -1,0 +1,349 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ImHex Pattern",
+  "scopeName": "source.hexpat",
+  "comment": "ImHex pattern language (*.hexpat).",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#preprocessor"
+    },
+    {
+      "include": "#attribute"
+    },
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "begin": "/\\*\\*(?!/)",
+          "end": "\\*/",
+          "name": "comment.block.documentation.hexpat",
+          "captures": {
+            "0": {
+              "name": "punctuation.definition.comment.hexpat"
+            }
+          }
+        },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.hexpat",
+          "captures": {
+            "0": {
+              "name": "punctuation.definition.comment.hexpat"
+            }
+          }
+        },
+        {
+          "match": "(///?).*$",
+          "name": "comment.line.double-slash.hexpat",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.comment.hexpat"
+            }
+          }
+        }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        {
+          "begin": "^\\s*((#)\\s*include)\\b",
+          "end": "(?=//|/\\*)|$",
+          "name": "meta.preprocessor.include.hexpat",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.include.hexpat"
+            },
+            "2": {
+              "name": "punctuation.definition.directive.hexpat"
+            }
+          },
+          "patterns": [
+            {
+              "match": "<[^>]*>",
+              "name": "string.quoted.other.lt-gt.include.hexpat"
+            },
+            {
+              "include": "#string"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*((#)\\s*define)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "end": "(?=//|/\\*)|$",
+          "name": "meta.preprocessor.macro.hexpat",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.define.hexpat"
+            },
+            "2": {
+              "name": "punctuation.definition.directive.hexpat"
+            },
+            "3": {
+              "name": "entity.name.function.preprocessor.hexpat"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#code"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*((#)\\s*pragma)\\b\\s*([A-Za-z_][A-Za-z0-9_]*)?",
+          "end": "(?=//|/\\*)|$",
+          "name": "meta.preprocessor.pragma.hexpat",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.pragma.hexpat"
+            },
+            "2": {
+              "name": "punctuation.definition.directive.hexpat"
+            },
+            "3": {
+              "name": "entity.other.attribute-name.pragma.hexpat"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#number"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*((#)\\s*(?:ifdef|ifndef|undef|endif|error|if|elif|else))\\b",
+          "end": "(?=//|/\\*)|$",
+          "name": "meta.preprocessor.hexpat",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.hexpat"
+            },
+            "2": {
+              "name": "punctuation.definition.directive.hexpat"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#code"
+            }
+          ]
+        }
+      ]
+    },
+    "attribute": {
+      "begin": "\\[\\[",
+      "end": "\\]\\]",
+      "name": "meta.attribute.hexpat",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.attribute.begin.hexpat"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.attribute.end.hexpat"
+        }
+      },
+      "patterns": [
+        {
+          "match": "([A-Za-z_][A-Za-z0-9_]*)(::)",
+          "captures": {
+            "1": {
+              "name": "entity.name.namespace.hexpat"
+            },
+            "2": {
+              "name": "punctuation.separator.namespace.hexpat"
+            }
+          }
+        },
+        {
+          "match": "[A-Za-z_][A-Za-z0-9_]*",
+          "name": "entity.other.attribute-name.hexpat"
+        },
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "patterns": [
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#code"
+            }
+          ]
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.comma.hexpat"
+        }
+      ]
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.hexpat",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    "escape": {
+      "match": "\\\\(?:[abfnrtv0\\\\'\\\"]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4})",
+      "name": "constant.character.escape.hexpat"
+    },
+    "char": {
+      "match": "'(?:\\\\(?:[abfnrtv0\\\\'\\\"]|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4})|[^\\\\'])'",
+      "name": "string.quoted.single.hexpat"
+    },
+    "number": {
+      "patterns": [
+        {
+          "match": "\\b0[xX][0-9A-Fa-f]+[uU]?\\b",
+          "name": "constant.numeric.hex.hexpat"
+        },
+        {
+          "match": "\\b0[bB][01]+[uU]?\\b",
+          "name": "constant.numeric.binary.hexpat"
+        },
+        {
+          "match": "\\b0[oO][0-7]+[uU]?\\b",
+          "name": "constant.numeric.octal.hexpat"
+        },
+        {
+          "match": "\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?[uUfFdD]?\\b",
+          "name": "constant.numeric.decimal.hexpat"
+        }
+      ]
+    },
+    "code": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#attribute"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#char"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "match": "\\b(struct|union|bitfield|enum|namespace)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.declaration.hexpat"
+            },
+            "2": {
+              "name": "entity.name.type.hexpat"
+            }
+          }
+        },
+        {
+          "match": "\\b(using)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.using.hexpat"
+            },
+            "2": {
+              "name": "entity.name.type.hexpat"
+            }
+          }
+        },
+        {
+          "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.hexpat"
+            },
+            "2": {
+              "name": "entity.name.function.hexpat"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct|union|bitfield|enum|namespace|using|fn)\\b",
+          "name": "storage.type.hexpat"
+        },
+        {
+          "match": "\\b(if|else|while|for|match|break|continue|return|try|catch)\\b",
+          "name": "keyword.control.hexpat"
+        },
+        {
+          "match": "\\b(import|as|from)\\b",
+          "name": "keyword.control.import.hexpat"
+        },
+        {
+          "match": "\\b(be|le|const|in|out|ref|auto)\\b",
+          "name": "storage.modifier.hexpat"
+        },
+        {
+          "match": "\\b(sizeof|addressof|typenameof)\\b",
+          "name": "keyword.operator.word.hexpat"
+        },
+        {
+          "match": "\\b(?:u|s)(?:8|16|24|32|48|64|96|128)\\b|\\b(?:float|double|char16|char|bool|str|padding)\\b",
+          "name": "support.type.primitive.hexpat"
+        },
+        {
+          "match": "\\b(true|false|null)\\b",
+          "name": "constant.language.hexpat"
+        },
+        {
+          "match": "\\b(this|parent)\\b|\\$",
+          "name": "variable.language.hexpat"
+        },
+        {
+          "match": "([A-Za-z_][A-Za-z0-9_]*)(::)",
+          "captures": {
+            "1": {
+              "name": "entity.name.namespace.hexpat"
+            },
+            "2": {
+              "name": "punctuation.separator.namespace.hexpat"
+            }
+          }
+        },
+        {
+          "match": "[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()",
+          "name": "entity.name.function.call.hexpat"
+        },
+        {
+          "match": "@",
+          "name": "keyword.operator.placement.hexpat"
+        },
+        {
+          "match": "==|!=|<=|>=|&&|\\|\\||\\^\\^|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|[-+*/%&|^~!<>=?:]",
+          "name": "keyword.operator.hexpat"
+        },
+        {
+          "match": ";",
+          "name": "punctuation.terminator.statement.hexpat"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.comma.hexpat"
+        },
+        {
+          "match": "\\.",
+          "name": "punctuation.accessor.hexpat"
+        }
+      ]
+    }
+  }
+}

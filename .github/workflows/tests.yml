@@ -1,0 +1,98 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Run only these jobs"
+        type: choice
+        options: [all, ubuntu, windows]
+        default: all
+      repeat:
+        description: "Windows: run the suite three times at once (to find tests that fail now and then)"
+        type: boolean
+        default: false
+      quick:
+        description: "Leave out the slow tests (browser, performance, end to end, stability)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    name: Ubuntu 24.04, Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    if: github.event_name != 'workflow_dispatch' || inputs.only != 'windows'
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Kaitai Struct compiler 0.11
+        run: |
+          curl -fsSL -o ksc.deb https://github.com/kaitai-io/kaitai_struct_compiler/releases/download/0.11/kaitai-struct-compiler_0.11_all.deb
+          echo "28d6b6ec917e394ed41cb6f62169a8f6b584d9a5242cbe0785b0568d95e032ea  ksc.deb" | sha256sum -c -
+          sudo apt-get install -y --no-install-recommends ./ksc.deb
+          kaitai-struct-compiler --version
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Self-test
+        run: sirr --self-test
+      - name: Tests
+        run: pytest -n auto -m "${{ inputs.quick && 'not slow and not performance' || 'not performance' }}"
+      # Alone, after the others: a timing test measures this machine, not the tests beside it.
+      - name: Timing tests, alone
+        if: ${{ !cancelled() && !inputs.quick }}  # also after a failure above
+        run: pytest -m performance
+
+  windows:
+    name: Windows, Python 3.13 (${{ matrix.attempt }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: ${{ fromJSON(inputs.repeat && '[1, 2, 3]' || '[1]') }}
+    if: github.event_name != 'workflow_dispatch' || inputs.only != 'ubuntu'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Kaitai Struct compiler 0.11
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/kaitai-io/kaitai_struct_compiler/releases/download/0.11/kaitai-struct-compiler-0.11.zip -OutFile ksc.zip
+          if ((Get-FileHash ksc.zip -Algorithm SHA256).Hash -ne "FF89389D9DC9E770D78A24AF328763CB1F8E7B31CE7766C9EDF10669A060F2A2") { throw "checksum mismatch" }
+          Expand-Archive ksc.zip -DestinationPath "$env:RUNNER_TEMP"
+          "$env:RUNNER_TEMP\kaitai-struct-compiler-0.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Leave the test folders out of Defender scanning
+        shell: pwsh
+        continue-on-error: true  # only a speed-up
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, $env:pythonLocation
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Self-test
+        run: sirr --self-test
+      - name: Tests
+        run: pytest -n auto -m "${{ inputs.quick && 'not slow and not performance' || 'not performance' }}"
+      # Alone, after the others: a timing test measures this machine, not the tests beside it.
+      - name: Timing tests, alone
+        if: ${{ !cancelled() && !inputs.quick }}  # also after a failure above
+        run: pytest -m performance

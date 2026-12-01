@@ -1,0 +1,197 @@
+<!doctype html><!-- sirr-viewer version 25 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIRR Viewer</title>
+<!--
+  Viewer of SIRR recordings. One static file: it loads nothing
+  from the internet and carries no data. `sirr report` serves it on
+  127.0.0.1 only and answers its questions (lists, messages, fields, charts)
+  from the recordings; the address carries the run's token, which every
+  request repeats. Nothing leaves the computer. Recordings contain the
+  received payloads, i.e. information about the protocol.
+
+  Layers: the program's answers (api), sessions (index columns and drop
+  events), field charts drawn from the program's summaries, and the screens.
+-->
+<style>
+<!-- include viewer.css -->
+</style>
+</head>
+<body>
+<header>
+  <h1>SIRR</h1>
+  <span id="listening" class="muted" title="What listens on this computer now (sirr status)"></span>
+  <button id="monitor-button" title="Monitor and Send: what listens, saved runs, start and stop (M)">Monitor</button>
+  <span id="crumbs"></span>
+  <span id="busy" hidden></span>
+  <span class="spacer"></span>
+  <label id="goto-box" title="A message number (#1200) or a time (12:31:05)" hidden>
+    <input id="goto" placeholder="#1200 or 12:31:05" spellcheck="false" autocomplete="off"><kbd>G</kbd></label>
+  <span id="goto-error"></span>
+  <button id="together-button" aria-pressed="false" title="This session with the other runs that recorded at the same time (T)" hidden>Together</button>
+  <button id="follow" aria-pressed="true" title="A running session: follow the newest message (on), or stay where you are (off; new messages are counted)" hidden>Follow</button>
+  <button id="reload" title="Read again: new messages of a running session" hidden>Reload</button>
+  <button id="help" title="Keyboard shortcuts (?)">?</button>
+  <button id="theme" title="Switch between the light and the dark theme">◐</button>
+</header>
+<div id="message" hidden></div>
+<main>
+  <section id="start">
+    <p class="note" id="loading">Loading…</p>
+    <p class="note" id="no-token" hidden>Open this viewer with <code>sirr report</code>: the program serves the
+      recordings on this computer only and prints the address to use.</p>
+  </section>
+  <section id="listing" hidden></section>
+  <section id="monitor" hidden>
+    <div id="monitor-body"></div>
+    <div id="monitor-command" title="The command the program ran for the last action"></div>
+  </section>
+  <section id="session" hidden>
+    <canvas id="timeline"></canvas>
+    <div id="range" hidden></div>
+    <div id="panes">
+      <div id="left">
+        <div class="panel-head"><h2>Messages</h2><span class="spacer"></span>
+          <div class="seg" role="group" aria-label="Show">
+            <button id="show-all" aria-pressed="true" title="All messages (A)">All</button>
+            <button id="show-anomalies" aria-pressed="false" title="Only the anomalies of the kinds switched on (A)">Anomalies</button>
+          </div>
+        </div>
+        <div id="filters">
+          <button class="kind" id="kind-warning" aria-pressed="true" title="Show or hide warnings: in the list, on the timeline and for N"><i style="background:var(--warn)"></i>Warnings <span class="count" id="count-warning"></span></button>
+          <button class="kind" id="kind-error" aria-pressed="true" title="Show or hide decode errors: in the list, on the timeline and for N"><i style="background:var(--error)"></i>Errors <span class="count" id="count-error"></span></button>
+          <button class="kind" id="kind-drop" aria-pressed="true" title="Show or hide dropped datagrams: in the list, on the timeline and for N"><i style="background:var(--drop)"></i>Dropped <span class="count" id="count-drop"></span></button>
+          <button class="kind" id="kind-unmatched" aria-pressed="false" hidden title="Show or hide unmatched messages: datagrams of another type that failed an ID check of the schema; hidden at first"><i style="background:var(--unmatched)"></i>Unmatched <span class="count" id="count-unmatched"></span></button>
+          <button class="kind" id="kind-rule" aria-pressed="true" hidden title="Only the messages this rule warned about are shown; click to show all again"></button>
+          <button class="kind" id="kind-delta" aria-pressed="true" title="Changes of the chosen field count as anomalies (D); click to stop" hidden><i style="background:var(--delta)"></i>Changes <span class="count" id="count-delta"></span></button>
+        </div>
+        <div id="list" tabindex="0"><div id="list-inner"></div></div>
+      </div>
+      <div class="splitter vertical" id="split-left" role="separator" aria-orientation="vertical" tabindex="0"
+        aria-label="Width of the message list" title="Drag to resize; double-click to restore"></div>
+      <div id="work">
+        <div id="detail-panel">
+          <div class="panel-head"><h2 id="detail-title">Message</h2><span class="spacer"></span>
+            <button id="open-wc" title="The fields by how often they changed (W)">What changes <kbd>W</kbd></button>
+            <button id="open-field" title="Choose a field to chart and follow (F)">Field <kbd>F</kbd></button></div>
+          <div id="detail"></div>
+        </div>
+        <div class="splitter vertical" id="split-changes" role="separator" aria-orientation="vertical" tabindex="0"
+          aria-label="Size of the field panel" title="Drag to resize; double-click to restore" hidden></div>
+        <div id="changes" hidden>
+          <div class="panel-head">
+            <span class="seg panel-tabs" role="tablist" aria-label="Field panel">
+              <button id="tab-wc" role="tab" aria-selected="false" title="The fields by how often they changed (W)">What changes</button>
+              <button id="tab-field" role="tab" aria-selected="true" title="The chosen field: its chart and changes (F)" disabled>Field</button>
+            </span>
+            <span id="field-bar">
+              <button id="picker" title="Choose a field or a structure (F)"><span id="picker-path"></span><kbd>F</kbd></button>
+              <button id="data-change" aria-pressed="false" title="Count the messages in which this field changed as anomalies: marked on the timeline and in the list, visited by N (D)">As anomalies <kbd>D</kbd></button>
+              <button id="toggle-changes" aria-pressed="false" title="Show only the chart">Chart only</button>
+            </span>
+            <span class="spacer"></span>
+            <button id="chart-close" title="Close the panel">✕</button>
+          </div>
+          <div id="element-pick"></div>
+          <div id="chart">
+            <div id="chart-status"></div>
+            <canvas id="chart-canvas"></canvas>
+            <div id="chart-hover"></div>
+          </div>
+          <div id="change-summary"></div>
+          <div class="splitter horizontal" id="split-summary" role="separator" aria-orientation="horizontal" tabindex="0"
+            aria-label="Height of the change summary" title="Drag to resize; double-click to restore"></div>
+          <div id="change-head"><span>Every change · click to open the message</span><span id="change-count"></span></div>
+          <div id="change-list"><div id="change-inner"></div></div>
+          <div id="wc" hidden>
+            <div id="wc-tools">
+              <input id="wc-find" placeholder="filter fields" spellcheck="false" autocomplete="off">
+              <span class="seg" role="group" aria-label="Order">
+                <button id="wc-most" aria-pressed="true" title="The fields that change most first">Most first</button>
+                <button id="wc-least" aria-pressed="false" title="The fields that change least first: often the interesting ones">Least first</button>
+              </span>
+              <label title="The elements of an array as one row: samples[*].value"><input type="checkbox" id="wc-group" checked> Group [*]</label>
+              <label title="List the fields that never change too"><input type="checkbox" id="wc-unchanging"> Unchanging</label>
+            </div>
+            <div class="wc-hint"><span id="wc-range"></span>
+              <button id="wc-whole" title="Count over the whole session again" hidden>Whole session</button></div>
+            <div class="wc-hint" id="wc-hint">Click a field: its chart (the What changes tab brings you back). Drag on the timeline: count only that range.</div>
+            <div id="wc-table"></div>
+            <div id="wc-note" class="wc-hint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="together-view" hidden>
+    <div class="panel-head"><h2>Together</h2><span id="t-note" class="muted"></span><span class="spacer"></span>
+      <span class="muted t-hint">a name: hide or show it · the timeline or a message: that moment side by side · ↑ ↓</span>
+      <button id="t-close" title="Back to the session (Esc)">✕</button></div>
+    <canvas id="t-timeline"></canvas>
+    <div id="t-body">
+      <div id="t-list" tabindex="0"><div id="t-inner"></div></div>
+      <div id="t-detail"></div>
+    </div>
+  </section>
+</main>
+<footer id="statusbar">
+  <span id="status-pos"></span>
+  <span id="status-keys"></span>
+  <span class="spacer"></span>
+  <span id="info"></span>
+  <span class="served">served on 127.0.0.1 · this computer only</span>
+</footer>
+<div id="palette" class="overlay" hidden role="dialog" aria-label="Choose a field">
+  <div class="panel">
+    <input id="palette-input" placeholder="Type to find a field or a structure: samples value, status…" spellcheck="false" autocomplete="off">
+    <div id="palette-list"></div>
+    <footer><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> choose</span><span><kbd>Esc</kbd> close</span><span>A structure charts which of its fields changed.</span></footer>
+  </div>
+</div>
+<div id="help-overlay" class="overlay" hidden role="dialog" aria-label="Keyboard shortcuts">
+  <div class="panel">
+    <h2>Keyboard shortcuts</h2>
+    <h3>Messages</h3>
+    <table>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>previous / next message</td></tr>
+      <tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>a page up or down, the first, the last</td></tr>
+      <tr><td><kbd>N</kbd> <kbd>⇧N</kbd></td><td>next / previous anomaly (the kinds switched on)</td></tr>
+      <tr><td><kbd>A</kbd></td><td>all messages ↔ anomalies only</td></tr>
+      <tr><td><kbd>G</kbd></td><td>go to a message number (#1200) or a time (12:31:05)</td></tr>
+      <tr><td><kbd>T</kbd></td><td>together: this session with the other runs of that time, side by side</td></tr>
+      <tr><td><kbd>M</kbd></td><td>monitor: what listens, saved runs and sends, start and stop</td></tr>
+    </table>
+    <h3>Message</h3>
+    <table>
+      <tr><td><kbd>/</kbd></td><td>find a field; <kbd>Enter</kbd> next, <kbd>⇧Enter</kbd> previous</td></tr>
+      <tr><td><kbd>E</kbd> <kbd>C</kbd></td><td>expand / collapse all</td></tr>
+      <tr><td><kbd>P</kbd></td><td>open or close the payload; select bytes in it to copy only those</td></tr>
+    </table>
+    <h3>Field</h3>
+    <table>
+      <tr><td><kbd>F</kbd></td><td>choose a field or a structure to chart and follow</td></tr>
+      <tr><td><kbd>D</kbd></td><td>its changes as anomalies on / off</td></tr>
+      <tr><td><kbd>W</kbd></td><td>what changes: the fields by how often they changed; again: back to the field</td></tr>
+      <tr><td>drag</td><td>on the timeline: what changed in that range (a click selects a message)</td></tr>
+    </table>
+    <h3>Anywhere</h3>
+    <table>
+      <tr><td><kbd>?</kbd> <kbd>Esc</kbd></td><td>show / close this list; Esc also leaves a text box</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>on a focused panel border: resize it</td></tr>
+    </table>
+    <p class="muted">Keys work everywhere except while typing in a text box.</p>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<script>
+<!-- include data.js -->
+<!-- include screens.js -->
+<!-- include field.js -->
+<!-- include input.js -->
+<!-- include together.js -->
+<!-- include monitor.js -->
+</script>
+</body>
+</html>

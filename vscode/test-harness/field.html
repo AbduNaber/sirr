@@ -1,0 +1,87 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SIRR Field view · harness</title>
+<link rel="stylesheet" href="../media/field.css">
+<script>
+// The extension's part (src/session.js), played with fetch() through serve_session.py.
+(function () {
+  const q = new URLSearchParams(location.search);
+  const dark = q.get("theme") === "dark";
+  const vars = dark ? {
+    "editor-background": "#1f1f1f", "foreground": "#cccccc", "descriptionForeground": "#9d9d9d", "panel-border": "#2b2b2b",
+    "focusBorder": "#0078d4", "button-background": "#0078d4", "button-foreground": "#ffffff", "sideBar-background": "#181818",
+    "list-activeSelectionBackground": "#04395e", "list-activeSelectionForeground": "#ffffff", "list-inactiveSelectionBackground": "#37373d",
+    "list-hoverBackground": "#2a2d2e", "editorWarning-foreground": "#cca700", "editorError-foreground": "#f14c4c", "charts-purple": "#b180d7",
+    "badge-background": "#616161", "badge-foreground": "#f8f8f8", "diffEditor-insertedTextBackground": "#9ccc2c33", "testing-iconPassed": "#73c991",
+    "toolbar-hoverBackground": "#5a5d5e50", "widget-shadow": "#0000005c" } : {
+    "editor-background": "#ffffff", "foreground": "#3b3b3b", "descriptionForeground": "#717171", "panel-border": "#e5e5e5",
+    "focusBorder": "#005fb8", "button-background": "#005fb8", "button-foreground": "#ffffff", "sideBar-background": "#f8f8f8",
+    "list-activeSelectionBackground": "#e8e8e8", "list-activeSelectionForeground": "#000000", "list-inactiveSelectionBackground": "#e4e6f1",
+    "list-hoverBackground": "#f2f2f2", "editorWarning-foreground": "#bf8803", "editorError-foreground": "#e51400", "charts-purple": "#652d90",
+    "badge-background": "#cccccc", "badge-foreground": "#3b3b3b", "diffEditor-insertedTextBackground": "#9ccc2c40", "testing-iconPassed": "#388a34",
+    "toolbar-hoverBackground": "#b8b8b850", "widget-shadow": "#00000029" };
+  const style = document.createElement("style");
+  style.textContent = `:root { ${Object.entries(vars).map(([k, v]) => `--vscode-${k}: ${v};`).join(" ")}
+    --vscode-font-family: -apple-system, "Segoe UI", sans-serif; --vscode-font-size: 13px;
+    --vscode-editor-font-family: Menlo, Consolas, monospace; --vscode-editor-font-size: 12px; }`;
+  document.head.appendChild(style);
+  window.harnessLog = [];
+  let state = {};
+  // The selection of the session tab. `&sel=N` selects message N (0-based) once the
+  // view is shown; `window.harnessSelect(n, running)` selects another (-1: none), as the extension
+  // posts it ("selection" with the message's time from /api/index); a click on the chart (selectTs:
+  // the message nearest that time) or on a change (selectN) selects as the session tab would.
+  let times = null;
+  const timesOf = async path => {
+    if (!times || times.path !== path) {
+      const buffer = await (await fetch(`/api/index?path=${encodeURIComponent(path)}`)).arrayBuffer();
+      times = { path, ts: new Float64Array(buffer, 0, buffer.byteLength / 13) };
+    }
+    return times.ts;
+  };
+  const shown = () => q.get("path");
+  window.harnessSelect = async (n, running = false) => {
+    const ts = await timesOf(shown());
+    window.postMessage({ type: "selection", n, ts: n >= 0 && n < ts.length ? ts[n] : null, running }, "*");
+  };
+  const nearest = (ts, t) => { let best = 0; for (let i = 1; i < ts.length; i++) if (Math.abs(ts[i] - t) < Math.abs(ts[best] - t)) best = i; return best; };
+  window.acquireVsCodeApi = () => ({
+    getState: () => state, setState: s => { state = s; },
+    postMessage: async m => {
+      window.harnessLog.push(m);
+      const reply = data => window.postMessage(data, "*");
+      // `&watch=PATH&view=watch` shows the Watch list of PATH; a field chosen in it
+      // comes back as src/field.js sends it (its chart, with ← back to the list)
+      const watch = q.get("watch") || null;
+      if (m.type === "ready" && q.get("field") !== null) {
+        reply({ type: "show", path: q.get("path"), field: q.get("field") || null, view: q.get("view") || "chart", title: q.get("path"), reload: true, selTs: null, selN: -1, watch });
+        if (q.get("sel") !== null) window.harnessSelect(Number(q.get("sel")));
+      } else if (m.type === "selectN") {
+        window.harnessSelect(m.n);
+      } else if (m.type === "selectTs") {
+        window.harnessSelect(nearest(await timesOf(m.path), m.ts));
+      } else if (m.type === "choose") {
+        reply({ type: "show", path: m.path, field: m.field, view: "chart", title: m.path, reload: true, watch, back: m.from === "watch" ? watch : null });
+      } else if (m.type === "ready") {
+        let path = q.get("path");
+        if (!path) {
+          const root = await (await fetch("/api/list?path=")).json();
+          const run = (root.configs || [])[0];
+          const list = await (await fetch(`/api/list?path=${encodeURIComponent(run.name)}`)).json();
+          path = `${run.name}/${list.sessions[0].name}`;
+        }
+        reply({ type: "open", path });
+      } else if (m.type === "call") {
+        const url = `/api/${m.name}?` + new URLSearchParams(m.query);
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(await r.text());
+          const data = m.as === "bytes" ? await r.arrayBuffer() : m.as === "text" ? await r.text() : await r.json();
+          reply({ type: "reply", id: m.id, ok: true, data });
+        } catch (e) { reply({ type: "reply", id: m.id, ok: false, error: String(e.message || e) }); }
+      }
+    } });
+})();
+</script>
+</head><body><div class="app"><div class="tbar" id="bar"></div><div class="main one" id="main"></div></div>
+<script src="../media/field.js"></script>
+</body></html>

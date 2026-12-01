@@ -1,0 +1,1821 @@
+{
+  "name": "sirr",
+  "displayName": "SIRR",
+  "description": "Send, Inspect, Record, Replay: monitor binary UDP protocols with SIRR from VS Code.",
+  "version": "1.0.0",
+  "publisher": "sirr",
+  "icon": "media/logo.png",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zdlys/sirr.git",
+    "directory": "vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/zdlys/sirr/issues"
+  },
+  "homepage": "https://github.com/zdlys/sirr/blob/main/vscode/README.md",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sirr",
+          "title": "SIRR",
+          "icon": "media/sirr.svg"
+        },
+        {
+          "id": "sirr-details-side",
+          "title": "SIRR Details",
+          "icon": "media/sirr.svg",
+          "when": "!sirr.secondarySidebar"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "sirr-details",
+          "title": "SIRR Details",
+          "icon": "media/sirr.svg",
+          "when": "sirr.secondarySidebar"
+        }
+      ],
+      "panel": [
+        {
+          "id": "sirr-panel",
+          "title": "SIRR Field",
+          "icon": "media/sirr.svg"
+        }
+      ]
+    },
+    "views": {
+      "sirr": [
+        {
+          "id": "sirr.protocols",
+          "name": "Protocols"
+        },
+        {
+          "id": "sirr.monitor",
+          "name": "Monitor"
+        },
+        {
+          "id": "sirr.send",
+          "name": "Send"
+        },
+        {
+          "id": "sirr.recordings",
+          "name": "Recordings"
+        }
+      ],
+      "sirr-details": [
+        {
+          "type": "webview",
+          "id": "sirr.bytes",
+          "name": "Bytes",
+          "when": "sirr.secondarySidebar"
+        },
+        {
+          "id": "sirr.ruleHits",
+          "name": "Rule hits",
+          "when": "sirr.secondarySidebar"
+        },
+        {
+          "id": "sirr.sessionInfo",
+          "name": "Session",
+          "when": "sirr.secondarySidebar",
+          "visibility": "collapsed"
+        }
+      ],
+      "sirr-details-side": [
+        {
+          "id": "sirr.ruleHitsSide",
+          "name": "Rule hits",
+          "when": "!sirr.secondarySidebar"
+        },
+        {
+          "id": "sirr.sessionInfoSide",
+          "name": "Session",
+          "when": "!sirr.secondarySidebar",
+          "visibility": "collapsed"
+        }
+      ],
+      "sirr-panel": [
+        {
+          "type": "webview",
+          "id": "sirr.field",
+          "name": "Field"
+        }
+      ]
+    },
+    "languages": [
+      {
+        "id": "sirr-rules",
+        "aliases": [
+          "SIRR Rules",
+          "sirr-rules"
+        ],
+        "filenamePatterns": [
+          "*.rules.ini"
+        ],
+        "configuration": "./syntaxes/sirr-rules.language-configuration.json",
+        "icon": {
+          "light": "./media/icons/rules-light.svg",
+          "dark": "./media/icons/rules.svg"
+        }
+      },
+      {
+        "id": "imhex-pattern",
+        "aliases": [
+          "ImHex Pattern",
+          "hexpat"
+        ],
+        "extensions": [
+          ".hexpat"
+        ],
+        "configuration": "./syntaxes/imhex-pattern.language-configuration.json",
+        "icon": {
+          "light": "./media/icons/hexpat.svg",
+          "dark": "./media/icons/hexpat.svg"
+        }
+      },
+      {
+        "id": "kaitai-struct",
+        "aliases": [
+          "Kaitai Struct",
+          "ksy"
+        ],
+        "extensions": [
+          ".ksy"
+        ],
+        "filenamePatterns": [
+          "*.ksy"
+        ],
+        "configuration": "./syntaxes/kaitai-struct.language-configuration.json",
+        "icon": {
+          "light": "./media/icons/ksy.svg",
+          "dark": "./media/icons/ksy.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "sirr-rules",
+        "scopeName": "source.sirr-rules",
+        "path": "./syntaxes/sirr-rules.tmLanguage.json"
+      },
+      {
+        "language": "imhex-pattern",
+        "scopeName": "source.hexpat",
+        "path": "./syntaxes/imhex-pattern.tmLanguage.json"
+      },
+      {
+        "language": "kaitai-struct",
+        "scopeName": "source.ksy",
+        "path": "./syntaxes/kaitai-struct.tmLanguage.json",
+        "unbalancedBracketScopes": [
+          "invalid.illegal",
+          "meta.scalar.yaml",
+          "storage.type.tag.shorthand.yaml",
+          "keyword.control.flow"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "sirr.start",
+        "title": "SIRR: Listen on a port…",
+        "icon": { "light": "media/icons/ui/add-light.svg", "dark": "media/icons/ui/add.svg" }
+      },
+      {
+        "command": "sirr.stop",
+        "title": "Stop",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/debug-stop.svg", "dark": "media/icons/ui/debug-stop.svg" }
+      },
+      {
+        "command": "sirr.stopAll",
+        "title": "SIRR: Stop every run",
+        "icon": { "light": "media/icons/ui/stop-circle.svg", "dark": "media/icons/ui/stop-circle.svg" }
+      },
+      {
+        "command": "sirr.addToPort",
+        "title": "Add a protocol…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/add-light.svg", "dark": "media/icons/ui/add.svg" }
+      },
+      {
+        "command": "sirr.ruleHits.filter",
+        "title": "SIRR: Show only the messages of a rule"
+      },
+      {
+        "command": "sirr.showKeys",
+        "title": "SIRR: Show the keys"
+      },
+      {
+        "command": "sirr.session.save",
+        "title": "New session: keep this one, start the next (s)",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.reset",
+        "title": "Reset: move this session to the trash, start the next (r)…",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.saveRun",
+        "title": "Save as a saved run…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/save.svg", "dark": "media/icons/ui/save.svg" }
+      },
+      {
+        "command": "sirr.addLine",
+        "title": "Add a line…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/add-light.svg", "dark": "media/icons/ui/add.svg" }
+      },
+      {
+        "command": "sirr.removeLine",
+        "title": "Remove this line…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/close-light.svg", "dark": "media/icons/ui/close.svg" }
+      },
+      {
+        "command": "sirr.removeSaved",
+        "title": "Remove…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/trash.svg", "dark": "media/icons/ui/trash.svg" }
+      },
+      {
+        "command": "sirr.removeFromTarget",
+        "title": "Remove from this target…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/close-light.svg", "dark": "media/icons/ui/close.svg" }
+      },
+      {
+        "command": "sirr.removeTarget",
+        "title": "Remove this target…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/trash.svg", "dark": "media/icons/ui/trash.svg" }
+      },
+      {
+        "command": "sirr.startSaved",
+        "title": "Start",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/play.svg", "dark": "media/icons/ui/play.svg" }
+      },
+      {
+        "command": "sirr.stopSaved",
+        "title": "Stop",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/debug-stop.svg", "dark": "media/icons/ui/debug-stop.svg" }
+      },
+      {
+        "command": "sirr.startLine",
+        "title": "Start",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/play.svg", "dark": "media/icons/ui/play.svg" }
+      },
+      {
+        "command": "sirr.openPort",
+        "title": "SIRR: Open a port…",
+        "icon": { "light": "media/icons/ui/add-light.svg", "dark": "media/icons/ui/add.svg" }
+      },
+      {
+        "command": "sirr.removePort",
+        "title": "Remove…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/close-light.svg", "dark": "media/icons/ui/close.svg" }
+      },
+      {
+        "command": "sirr.removeFromPort",
+        "title": "Remove from this port…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/close-light.svg", "dark": "media/icons/ui/close.svg" }
+      },
+      {
+        "command": "sirr.send",
+        "title": "SIRR: Send to a port…",
+        "icon": { "light": "media/icons/ui/add-light.svg", "dark": "media/icons/ui/add.svg" }
+      },
+      {
+        "command": "sirr.sendSaved",
+        "title": "Send",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/play.svg", "dark": "media/icons/ui/play.svg" }
+      },
+      {
+        "command": "sirr.stopSend",
+        "title": "Stop sending",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/debug-stop.svg", "dark": "media/icons/ui/debug-stop.svg" }
+      },
+      {
+        "command": "sirr.openRecording",
+        "title": "Open",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/graph-light.svg", "dark": "media/icons/ui/graph.svg" }
+      },
+      {
+        "command": "sirr.openExports",
+        "title": "SIRR: Open the exports folder",
+        "icon": { "light": "media/icons/ui/folder-opened-light.svg", "dark": "media/icons/ui/folder-opened.svg" }
+      },
+      {
+        "command": "sirr.refresh",
+        "title": "SIRR: Refresh",
+        "icon": { "light": "media/icons/ui/refresh-light.svg", "dark": "media/icons/ui/refresh.svg" }
+      },
+      {
+        "command": "sirr.protocols.expandAll",
+        "title": "Expand All",
+        "icon": { "light": "media/icons/ui/expand-all-light.svg", "dark": "media/icons/ui/expand-all.svg" }
+      },
+      {
+        "command": "sirr.protocols.collapseAll",
+        "title": "Collapse All",
+        "icon": { "light": "media/icons/ui/collapse-all-light.svg", "dark": "media/icons/ui/collapse-all.svg" }
+      },
+      {
+        "command": "sirr.monitor.expandAll",
+        "title": "Expand All",
+        "icon": { "light": "media/icons/ui/expand-all-light.svg", "dark": "media/icons/ui/expand-all.svg" }
+      },
+      {
+        "command": "sirr.monitor.collapseAll",
+        "title": "Collapse All",
+        "icon": { "light": "media/icons/ui/collapse-all-light.svg", "dark": "media/icons/ui/collapse-all.svg" }
+      },
+      {
+        "command": "sirr.send.expandAll",
+        "title": "Expand All",
+        "icon": { "light": "media/icons/ui/expand-all-light.svg", "dark": "media/icons/ui/expand-all.svg" }
+      },
+      {
+        "command": "sirr.send.collapseAll",
+        "title": "Collapse All",
+        "icon": { "light": "media/icons/ui/collapse-all-light.svg", "dark": "media/icons/ui/collapse-all.svg" }
+      },
+      {
+        "command": "sirr.recordings.expandAll",
+        "title": "Expand All",
+        "icon": { "light": "media/icons/ui/expand-all-light.svg", "dark": "media/icons/ui/expand-all.svg" }
+      },
+      {
+        "command": "sirr.recordings.collapseAll",
+        "title": "Collapse All",
+        "icon": { "light": "media/icons/ui/collapse-all-light.svg", "dark": "media/icons/ui/collapse-all.svg" }
+      },
+      {
+        "command": "sirr.showOutput",
+        "title": "SIRR: Show the commands run (Output)",
+        "icon": { "light": "media/icons/ui/output-light.svg", "dark": "media/icons/ui/output.svg" }
+      },
+      {
+        "command": "sirr.openRecordingExternal",
+        "title": "Open in the browser",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/link-external-light.svg", "dark": "media/icons/ui/link-external.svg" }
+      },
+      {
+        "command": "sirr.openRules",
+        "title": "SIRR: Open this rules file",
+        "icon": { "light": "media/icons/ui/checklist-light.svg", "dark": "media/icons/ui/checklist.svg" }
+      },
+      {
+        "command": "sirr.openSchema",
+        "title": "SIRR: Open this protocol's schema",
+        "icon": { "light": "media/icons/ui/file-code-light.svg", "dark": "media/icons/ui/file-code.svg" }
+      },
+      {
+        "command": "sirr.openReport",
+        "title": "SIRR: Open the conversion report",
+        "icon": { "light": "media/icons/ui/notebook-light.svg", "dark": "media/icons/ui/notebook.svg" }
+      },
+      {
+        "command": "sirr.openLive",
+        "title": "Open the live view",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/eye-light.svg", "dark": "media/icons/ui/eye.svg" }
+      },
+      {
+        "command": "sirr.openSendLine",
+        "title": "Open in a send form",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/edit-light.svg", "dark": "media/icons/ui/edit.svg" }
+      },
+      {
+        "command": "sirr.openSendForm",
+        "title": "Open the form",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/window-light.svg", "dark": "media/icons/ui/window.svg" }
+      },
+      {
+        "command": "sirr.saveSendForm",
+        "title": "Save",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/save.svg", "dark": "media/icons/ui/save.svg" }
+      },
+      {
+        "command": "sirr.addProtocol",
+        "title": "SIRR: Add a protocol (.hexpat or .ksy)…",
+        "icon": { "light": "media/icons/ui/add-light.svg", "dark": "media/icons/ui/add.svg" }
+      },
+      {
+        "command": "sirr.listenWith",
+        "title": "Listen on a port with this protocol…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/play.svg", "dark": "media/icons/ui/play.svg" }
+      },
+      {
+        "command": "sirr.sendWith",
+        "title": "Send with this protocol…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/send-light.svg", "dark": "media/icons/ui/send.svg" }
+      },
+      {
+        "command": "sirr.copyProtocol",
+        "title": "Copy this protocol…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/copy-light.svg", "dark": "media/icons/ui/copy.svg" }
+      },
+      {
+        "command": "sirr.newRulesFile",
+        "title": "New rules file (a copy)…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/new-file-light.svg", "dark": "media/icons/ui/new-file.svg" }
+      },
+      {
+        "command": "sirr.updateProtocol",
+        "title": "Update from a file…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/cloud-upload-light.svg", "dark": "media/icons/ui/cloud-upload.svg" }
+      },
+      {
+        "command": "sirr.deleteProtocol",
+        "title": "Move to trash…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/trash.svg", "dark": "media/icons/ui/trash.svg" }
+      },
+      {
+        "command": "sirr.deleteSession",
+        "title": "Move to trash…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/trash.svg", "dark": "media/icons/ui/trash.svg" }
+      },
+      {
+        "command": "sirr.removeSelected",
+        "title": "SIRR: Remove the selected rows…"
+      },
+      {
+        "command": "sirr.openRulesPreview",
+        "title": "SIRR: Open Rules Preview to the Side",
+        "icon": { "light": "media/icons/ui/open-preview-light.svg", "dark": "media/icons/ui/open-preview.svg" }
+      },
+      {
+        "command": "sirr.session.next",
+        "title": "SIRR: Next anomaly (n, F8)"
+      },
+      {
+        "command": "sirr.session.previous",
+        "title": "SIRR: Previous anomaly (Shift+N, Shift+F8)"
+      },
+      {
+        "command": "sirr.session.nextChange",
+        "title": "Next change (])",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.previousChange",
+        "title": "Previous change ([)",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.toggleAnomalies",
+        "title": "SIRR: Anomalies only / all messages (a)"
+      },
+      {
+        "command": "sirr.session.goTo",
+        "title": "SIRR: Go to a message… (g)"
+      },
+      {
+        "command": "sirr.session.follow",
+        "title": "SIRR: Follow the latest message (End)"
+      },
+      {
+        "command": "sirr.session.expandAll",
+        "title": "SIRR: Expand all fields (e)"
+      },
+      {
+        "command": "sirr.session.collapseAll",
+        "title": "SIRR: Collapse all fields (c)"
+      },
+      {
+        "command": "sirr.session.showBytes",
+        "title": "Show bytes (p)",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/file-binary-light.svg", "dark": "media/icons/ui/file-binary.svg" }
+      },
+      {
+        "command": "sirr.session.copyValue",
+        "title": "Copy value",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.copyPath",
+        "title": "Copy path",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.copyText",
+        "title": "SIRR: Copy"
+      },
+      {
+        "command": "sirr.session.chartField",
+        "title": "SIRR: Chart a field… (f)"
+      },
+      {
+        "command": "sirr.session.whatChanges",
+        "title": "SIRR: What changes (w)"
+      },
+      {
+        "command": "sirr.session.changesAsAnomalies",
+        "title": "Changes as anomalies (d)",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.together",
+        "title": "Open in Together (t)",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/split-horizontal-light.svg", "dark": "media/icons/ui/split-horizontal.svg" }
+      },
+      {
+        "command": "sirr.session.replayFrom",
+        "title": "Replay from this message…",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.copyRow",
+        "title": "Copy row",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.copyJson",
+        "title": "Copy message as JSON",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.watch",
+        "title": "Watch",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.chartThisField",
+        "title": "Chart this field (f)",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.whatChangesHere",
+        "title": "What changes here",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.addRule",
+        "title": "Add a rule for this field…",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.showOnlyValue",
+        "title": "Show only messages with this value",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.session.openRule",
+        "title": "Open the rule in the rules file",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.field.copyPoint",
+        "title": "Copy #N = value",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.bytes.copyStream",
+        "title": "Copy as Hex stream",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/copy-light.svg", "dark": "media/icons/ui/copy.svg" }
+      },
+      {
+        "command": "sirr.bytes.copyHexAscii",
+        "title": "Copy as Hex + ASCII",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.bytes.copyHex",
+        "title": "Copy as Hex dump",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.bytes.copyC",
+        "title": "Copy as C array",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.bytes.copyEscaped",
+        "title": "Copy as Escaped string",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.openInSessionTab",
+        "title": "Open in its session tab",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.togetherLive",
+        "title": "Together (live)",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/split-horizontal-light.svg", "dark": "media/icons/ui/split-horizontal.svg" }
+      },
+      {
+        "command": "sirr.showRuleHits",
+        "title": "SIRR: Show the warnings of this rule"
+      },
+      {
+        "command": "sirr.recordingTogether",
+        "title": "Together",
+        "category": "SIRR"
+      },
+      {
+        "command": "sirr.replay",
+        "title": "Replay…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/history-light.svg", "dark": "media/icons/ui/history.svg" }
+      },
+      {
+        "command": "sirr.export",
+        "title": "Export…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/export-light.svg", "dark": "media/icons/ui/export.svg" }
+      },
+      {
+        "command": "sirr.openInTerminal",
+        "title": "Open in a terminal…",
+        "category": "SIRR",
+        "icon": { "light": "media/icons/ui/terminal-light.svg", "dark": "media/icons/ui/terminal.svg" }
+      },
+      {
+        "command": "sirr.buildProtocol",
+        "title": "SIRR: Build protocol",
+        "icon": { "light": "media/icons/ui/tools-light.svg", "dark": "media/icons/ui/tools.svg" }
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "sirr.bytes.copyStream",
+          "when": "view == sirr.bytes",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sirr.start",
+          "when": "view == sirr.monitor",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sirr.stopAll",
+          "when": "view == sirr.monitor",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sirr.send",
+          "when": "view == sirr.send",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sirr.openExports",
+          "when": "view == sirr.recordings",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sirr.protocols.expandAll",
+          "when": "view == sirr.protocols",
+          "group": "navigation@10"
+        },
+        {
+          "command": "sirr.protocols.collapseAll",
+          "when": "view == sirr.protocols",
+          "group": "navigation@11"
+        },
+        {
+          "command": "sirr.monitor.expandAll",
+          "when": "view == sirr.monitor",
+          "group": "navigation@10"
+        },
+        {
+          "command": "sirr.monitor.collapseAll",
+          "when": "view == sirr.monitor",
+          "group": "navigation@11"
+        },
+        {
+          "command": "sirr.send.expandAll",
+          "when": "view == sirr.send",
+          "group": "navigation@10"
+        },
+        {
+          "command": "sirr.send.collapseAll",
+          "when": "view == sirr.send",
+          "group": "navigation@11"
+        },
+        {
+          "command": "sirr.recordings.expandAll",
+          "when": "view == sirr.recordings",
+          "group": "navigation@10"
+        },
+        {
+          "command": "sirr.recordings.collapseAll",
+          "when": "view == sirr.recordings",
+          "group": "navigation@11"
+        },
+        {
+          "command": "sirr.refresh",
+          "when": "view =~ /^sirr\\./",
+          "group": "navigation@8"
+        },
+        {
+          "command": "sirr.showOutput",
+          "when": "view =~ /^sirr\\./",
+          "group": "navigation@9"
+        },
+        {
+          "command": "sirr.addProtocol",
+          "when": "view == sirr.protocols",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "sirr.session.openRule",
+          "when": "view == sirr.ruleHits && viewItem == rule-hit",
+          "group": "1_rule@1"
+        },
+        {
+          "command": "sirr.session.openRule",
+          "when": "view == sirr.ruleHitsSide && viewItem == rule-hit",
+          "group": "1_rule@1"
+        },
+        {
+          "command": "sirr.stop",
+          "when": "view == sirr.monitor && viewItem == run-line-live",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.openLive",
+          "when": "view == sirr.monitor && viewItem == run-line-live",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.stop",
+          "when": "view == sirr.monitor && viewItem == run-line-live",
+          "group": "1_run@2"
+        },
+        {
+          "command": "sirr.openInTerminal",
+          "when": "view == sirr.monitor && viewItem == run-line-live",
+          "group": "1_run@3"
+        },
+        {
+          "command": "sirr.removeLine",
+          "when": "view == sirr.monitor && viewItem == run-line-live",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.startLine",
+          "when": "view == sirr.monitor && viewItem == run-line",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.startLine",
+          "when": "view == sirr.monitor && viewItem == run-line",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.removeLine",
+          "when": "view == sirr.monitor && viewItem == run-line",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.stopSaved",
+          "when": "view == sirr.monitor && viewItem == saved-run-live",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.stopSaved",
+          "when": "view == sirr.monitor && viewItem == saved-run-live",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.togetherLive",
+          "when": "view == sirr.monitor && viewItem == saved-run-live",
+          "group": "1_run@2"
+        },
+        {
+          "command": "sirr.addLine",
+          "when": "view == sirr.monitor && viewItem == saved-run-live",
+          "group": "1_run@3"
+        },
+        {
+          "command": "sirr.removeSaved",
+          "when": "view == sirr.monitor && viewItem == saved-run-live",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.startSaved",
+          "when": "view == sirr.monitor && viewItem == saved-run",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.startSaved",
+          "when": "view == sirr.monitor && viewItem == saved-run",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.addLine",
+          "when": "view == sirr.monitor && viewItem == saved-run",
+          "group": "1_run@3"
+        },
+        {
+          "command": "sirr.removeSaved",
+          "when": "view == sirr.monitor && viewItem == saved-run",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.stop",
+          "when": "view == sirr.monitor && viewItem == running-adhoc",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.openLive",
+          "when": "view == sirr.monitor && viewItem == running-adhoc",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.saveRun",
+          "when": "view == sirr.monitor && viewItem == running-adhoc",
+          "group": "1_run@2"
+        },
+        {
+          "command": "sirr.openInTerminal",
+          "when": "view == sirr.monitor && viewItem == running-adhoc",
+          "group": "1_run@3"
+        },
+        {
+          "command": "sirr.stop",
+          "when": "view == sirr.monitor && viewItem == running-adhoc",
+          "group": "1_run@4"
+        },
+        {
+          "command": "sirr.addToPort",
+          "when": "view == sirr.monitor && viewItem == port-pending",
+          "group": "inline@0"
+        },
+        {
+          "command": "sirr.startLine",
+          "when": "view == sirr.monitor && viewItem == port-pending",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.startLine",
+          "when": "view == sirr.monitor && viewItem == port-pending",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.addToPort",
+          "when": "view == sirr.monitor && viewItem == port-pending",
+          "group": "1_run@2"
+        },
+        {
+          "command": "sirr.removePort",
+          "when": "view == sirr.monitor && viewItem == port-pending",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.openLive",
+          "when": "view == sirr.monitor && viewItem =~ /^port-(protocol-live|other)$/",
+          "group": "1_run@1"
+        },
+        {
+          "command": "sirr.removeFromPort",
+          "when": "view == sirr.monitor && viewItem =~ /^port-protocol-(live|pending)$/",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.openRecording",
+          "when": "view == sirr.recordings && viewItem =~ /^session(-live)?$/",
+          "group": "1_session@1"
+        },
+        {
+          "command": "sirr.recordingTogether",
+          "when": "view == sirr.recordings && viewItem =~ /^session(-live)?$/",
+          "group": "1_session@2"
+        },
+        {
+          "command": "sirr.replay",
+          "when": "view == sirr.recordings && viewItem =~ /^session(-live)?$/",
+          "group": "1_session@3"
+        },
+        {
+          "command": "sirr.export",
+          "when": "view == sirr.recordings && viewItem =~ /^session(-live)?$/",
+          "group": "1_session@4"
+        },
+        {
+          "command": "sirr.openRecordingExternal",
+          "when": "view == sirr.recordings && viewItem =~ /^session(-live)?$/",
+          "group": "3_browser@1"
+        },
+        {
+          "command": "sirr.deleteSession",
+          "when": "view == sirr.recordings && viewItem == session",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.listenWith",
+          "when": "view == sirr.protocols && viewItem == protocol",
+          "group": "1_use@1"
+        },
+        {
+          "command": "sirr.sendWith",
+          "when": "view == sirr.protocols && viewItem == protocol",
+          "group": "1_use@2"
+        },
+        {
+          "command": "sirr.newRulesFile",
+          "when": "view == sirr.protocols && viewItem == protocol",
+          "group": "2_protocol@1"
+        },
+        {
+          "command": "sirr.copyProtocol",
+          "when": "view == sirr.protocols && viewItem == protocol",
+          "group": "2_protocol@2"
+        },
+        {
+          "command": "sirr.updateProtocol",
+          "when": "view == sirr.protocols && viewItem == protocol",
+          "group": "2_protocol@3"
+        },
+        {
+          "command": "sirr.deleteProtocol",
+          "when": "view == sirr.protocols && viewItem == protocol",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "view == sirr.send && viewItem == send-line",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.openSendLine",
+          "when": "view == sirr.send && viewItem == send-line",
+          "group": "1_send@1"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "view == sirr.send && viewItem == send-line",
+          "group": "1_send@2"
+        },
+        {
+          "command": "sirr.removeFromTarget",
+          "when": "view == sirr.send && viewItem == send-line",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == send-line-sending",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.openSendLine",
+          "when": "view == sirr.send && viewItem == send-line-sending",
+          "group": "1_send@1"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == send-line-sending",
+          "group": "1_send@2"
+        },
+        {
+          "command": "sirr.removeFromTarget",
+          "when": "view == sirr.send && viewItem == send-line-sending",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "view == sirr.send && viewItem == send-target",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "view == sirr.send && viewItem == send-target",
+          "group": "1_send@1"
+        },
+        {
+          "command": "sirr.removeTarget",
+          "when": "view == sirr.send && viewItem == send-target",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == send-target-sending",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == send-target-sending",
+          "group": "1_send@1"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "view == sirr.send && viewItem == send-target-sending",
+          "group": "1_send@2"
+        },
+        {
+          "command": "sirr.removeTarget",
+          "when": "view == sirr.send && viewItem == send-target-sending",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.removeTarget",
+          "when": "view == sirr.send && viewItem == send-target-empty",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "view == sirr.send && viewItem == send-form",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.openSendForm",
+          "when": "view == sirr.send && viewItem == send-form",
+          "group": "1_send@1"
+        },
+        {
+          "command": "sirr.saveSendForm",
+          "when": "view == sirr.send && viewItem == send-form",
+          "group": "1_send@2"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == send-form-sending",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.openSendForm",
+          "when": "view == sirr.send && viewItem == send-form-sending",
+          "group": "1_send@1"
+        },
+        {
+          "command": "sirr.saveSendForm",
+          "when": "view == sirr.send && viewItem == send-form-sending",
+          "group": "1_send@2"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == send-form-sending",
+          "group": "1_send@3"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == sending",
+          "group": "inline@1"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "view == sirr.send && viewItem == sending",
+          "group": "1_send@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "sirr.openRulesPreview",
+          "when": "(resourceLangId == sirr-rules || resourceFilename =~ /\\.rules\\.ini$/) && !activeWebviewPanelId",
+          "group": "navigation"
+        },
+        {
+          "command": "sirr.buildProtocol",
+          "when": "resourceExtname == .hexpat || resourceExtname == .ksy",
+          "group": "navigation"
+        },
+        {
+          "command": "sirr.session.together",
+          "when": "activeWebviewPanelId == 'sirr.session'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sirr.replay",
+          "when": "activeWebviewPanelId == 'sirr.session'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sirr.export",
+          "when": "activeWebviewPanelId == 'sirr.session'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "sirr.session.showBytes",
+          "when": "activeWebviewPanelId == 'sirr.session'",
+          "group": "navigation@4"
+        },
+        {
+          "command": "sirr.stop",
+          "when": "activeWebviewPanelId == 'sirr.session' && sirr.sessionLive",
+          "group": "navigation@5"
+        },
+        {
+          "command": "sirr.openInTerminal",
+          "when": "activeWebviewPanelId == 'sirr.session' && sirr.sessionLive",
+          "group": "navigation@6"
+        },
+        {
+          "command": "sirr.session.save",
+          "when": "activeWebviewPanelId == 'sirr.session' && sirr.sessionLive",
+          "group": "1_session@1"
+        },
+        {
+          "command": "sirr.session.reset",
+          "when": "activeWebviewPanelId == 'sirr.session' && sirr.sessionLive",
+          "group": "1_session@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "sirr.openRulesPreview",
+          "when": "(resourceLangId == sirr-rules || resourceFilename =~ /\\.rules\\.ini$/)",
+          "group": "navigation"
+        },
+        {
+          "command": "sirr.buildProtocol",
+          "when": "resourceExtname == .hexpat || resourceExtname == .ksy",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "sirr.addToPort",
+          "when": "false"
+        },
+        {
+          "command": "sirr.ruleHits.filter",
+          "when": "false"
+        },
+        {
+          "command": "sirr.protocols.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.protocols.collapseAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.monitor.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.monitor.collapseAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.send.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.send.collapseAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.recordings.expandAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.recordings.collapseAll",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openRulesPreview",
+          "when": "(resourceLangId == sirr-rules || resourceFilename =~ /\\.rules\\.ini$/)"
+        },
+        {
+          "command": "sirr.session.next",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.previous",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.nextChange",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.previousChange",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.toggleAnomalies",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.goTo",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.follow",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.expandAll",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.collapseAll",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.showBytes",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.copyValue",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.copyPath",
+          "when": "false"
+        },
+        {
+          "command": "sirr.copyText",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.chartField",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.whatChanges",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.changesAsAnomalies",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.together",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.session.replayFrom",
+          "when": "false"
+        },
+        {
+          "command": "sirr.copyRow",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.copyJson",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.watch",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.chartThisField",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.whatChangesHere",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.addRule",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.showOnlyValue",
+          "when": "false"
+        },
+        {
+          "command": "sirr.session.openRule",
+          "when": "false"
+        },
+        {
+          "command": "sirr.field.copyPoint",
+          "when": "false"
+        },
+        {
+          "command": "sirr.bytes.copyStream",
+          "when": "false"
+        },
+        {
+          "command": "sirr.bytes.copyHexAscii",
+          "when": "false"
+        },
+        {
+          "command": "sirr.bytes.copyHex",
+          "when": "false"
+        },
+        {
+          "command": "sirr.bytes.copyC",
+          "when": "false"
+        },
+        {
+          "command": "sirr.bytes.copyEscaped",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openInSessionTab",
+          "when": "false"
+        },
+        {
+          "command": "sirr.togetherLive",
+          "when": "false"
+        },
+        {
+          "command": "sirr.showRuleHits",
+          "when": "false"
+        },
+        {
+          "command": "sirr.recordingTogether",
+          "when": "false"
+        },
+        {
+          "command": "sirr.replay",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.export",
+          "when": "sirr.sessionActive"
+        },
+        {
+          "command": "sirr.openInTerminal",
+          "when": "sirr.sessionLive"
+        },
+        {
+          "command": "sirr.deleteSession",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removeSelected",
+          "when": "false"
+        },
+        {
+          "command": "sirr.buildProtocol",
+          "when": "resourceExtname == .hexpat || resourceExtname == .ksy"
+        },
+        {
+          "command": "sirr.stop",
+          "when": "sirr.sessionLive"
+        },
+        {
+          "command": "sirr.session.save",
+          "when": "sirr.sessionLive"
+        },
+        {
+          "command": "sirr.session.reset",
+          "when": "sirr.sessionLive"
+        },
+        {
+          "command": "sirr.saveRun",
+          "when": "false"
+        },
+        {
+          "command": "sirr.addLine",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removeLine",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removeSaved",
+          "when": "false"
+        },
+        {
+          "command": "sirr.startSaved",
+          "when": "false"
+        },
+        {
+          "command": "sirr.stopSaved",
+          "when": "false"
+        },
+        {
+          "command": "sirr.startLine",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removePort",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removeFromPort",
+          "when": "false"
+        },
+        {
+          "command": "sirr.sendSaved",
+          "when": "false"
+        },
+        {
+          "command": "sirr.stopSend",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openRecording",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openRecordingExternal",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openRules",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openSchema",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openReport",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openSendLine",
+          "when": "false"
+        },
+        {
+          "command": "sirr.openSendForm",
+          "when": "false"
+        },
+        {
+          "command": "sirr.saveSendForm",
+          "when": "false"
+        },
+        {
+          "command": "sirr.copyProtocol",
+          "when": "false"
+        },
+        {
+          "command": "sirr.newRulesFile",
+          "when": "false"
+        },
+        {
+          "command": "sirr.updateProtocol",
+          "when": "false"
+        },
+        {
+          "command": "sirr.deleteProtocol",
+          "when": "false"
+        },
+        {
+          "command": "sirr.listenWith",
+          "when": "false"
+        },
+        {
+          "command": "sirr.sendWith",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removeFromTarget",
+          "when": "false"
+        },
+        {
+          "command": "sirr.removeTarget",
+          "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "sirr.session.showBytes",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'row'",
+          "group": "1_message@1"
+        },
+        {
+          "command": "sirr.session.together",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'row'",
+          "group": "1_message@2"
+        },
+        {
+          "command": "sirr.session.replayFrom",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'row' && sirrEnded",
+          "group": "2_replay@1"
+        },
+        {
+          "command": "sirr.copyRow",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'row'",
+          "group": "3_copy@1"
+        },
+        {
+          "command": "sirr.session.copyJson",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'row'",
+          "group": "3_copy@2"
+        },
+        {
+          "command": "sirr.session.watch",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field'",
+          "group": "1_field@1"
+        },
+        {
+          "command": "sirr.session.chartThisField",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field'",
+          "group": "1_field@2"
+        },
+        {
+          "command": "sirr.session.whatChangesHere",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field'",
+          "group": "1_field@3"
+        },
+        {
+          "command": "sirr.session.changesAsAnomalies",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field' && !noMessage",
+          "group": "1_field@4"
+        },
+        {
+          "command": "sirr.session.showOnlyValue",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field' && !noMessage && !branch",
+          "group": "1_field@5"
+        },
+        {
+          "command": "sirr.session.nextChange",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field' && !noMessage",
+          "group": "2_jump@1"
+        },
+        {
+          "command": "sirr.session.previousChange",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field' && !noMessage",
+          "group": "2_jump@2"
+        },
+        {
+          "command": "sirr.session.addRule",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field' && !branch",
+          "group": "3_rule@1"
+        },
+        {
+          "command": "sirr.session.copyValue",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field' && !noMessage && !branch",
+          "group": "4_copy@1"
+        },
+        {
+          "command": "sirr.session.copyPath",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'field'",
+          "group": "4_copy@2"
+        },
+        {
+          "command": "sirr.field.copyPoint",
+          "when": "webviewId == 'sirr.field' && webviewSection == 'point'",
+          "group": "1_copy@1"
+        },
+        {
+          "command": "sirr.session.changesAsAnomalies",
+          "when": "webviewId == 'sirr.field' && webviewSection == 'change'",
+          "group": "1_field@1"
+        },
+        {
+          "command": "sirr.session.copyPath",
+          "when": "webviewId == 'sirr.field' && webviewSection == 'change'",
+          "group": "2_copy@1"
+        },
+        {
+          "command": "sirr.openInSessionTab",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'row'",
+          "group": "1_open@1"
+        },
+        {
+          "command": "sirr.session.showBytes",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'row'",
+          "group": "1_open@2"
+        },
+        {
+          "command": "sirr.copyRow",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'row'",
+          "group": "2_copy@1"
+        },
+        {
+          "command": "sirr.session.copyJson",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'row'",
+          "group": "2_copy@2"
+        },
+        {
+          "command": "sirr.openInSessionTab",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'field'",
+          "group": "1_open@1"
+        },
+        {
+          "command": "sirr.session.showBytes",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'field'",
+          "group": "1_open@2"
+        },
+        {
+          "command": "sirr.session.copyValue",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'field'",
+          "group": "2_copy@1"
+        },
+        {
+          "command": "sirr.session.copyPath",
+          "when": "webviewId == 'sirr.together' && webviewSection == 'field'",
+          "group": "2_copy@2"
+        },
+        {
+          "command": "sirr.bytes.copyStream",
+          "when": "webviewId == 'sirr.bytes' && webviewSection == 'dump'",
+          "group": "1_copy@1"
+        },
+        {
+          "command": "sirr.bytes.copyHexAscii",
+          "when": "webviewId == 'sirr.bytes' && webviewSection == 'dump'",
+          "group": "1_copy@2"
+        },
+        {
+          "command": "sirr.bytes.copyHex",
+          "when": "webviewId == 'sirr.bytes' && webviewSection == 'dump'",
+          "group": "1_copy@3"
+        },
+        {
+          "command": "sirr.bytes.copyC",
+          "when": "webviewId == 'sirr.bytes' && webviewSection == 'dump'",
+          "group": "1_copy@4"
+        },
+        {
+          "command": "sirr.bytes.copyEscaped",
+          "when": "webviewId == 'sirr.bytes' && webviewSection == 'dump'",
+          "group": "1_copy@5"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SIRR",
+      "properties": {
+        "sirr.python": {
+          "type": "string",
+          "default": "",
+          "description": "The Python that runs SIRR (python -m sirr). Empty: on Windows the Python of the SIRR Windows package (%LOCALAPPDATA%\\Programs\\SIRR\\python\\python.exe) when it is installed, else python; python3 elsewhere."
+        },
+        "sirr.dataFolder": {
+          "type": "string",
+          "default": "",
+          "description": "The data folder (SIRR_DATA) for the server the extension starts. Empty: SIRR's default, SIRR-Data in the home folder."
+        },
+        "sirr.openLiveOnStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "A run started from VS Code opens its live view in an editor tab (a saved run with several lines: one tab per port)."
+        },
+        "sirr.liveTabs": {
+          "type": "string",
+          "enum": [
+            "perPort",
+            "together"
+          ],
+          "default": "perPort",
+          "enumDescriptions": [
+            "One live view for each port.",
+            "One live Together view for the start: every session of it, in time order."
+          ],
+          "description": "What a start from VS Code opens when it listens on several ports: a live view for each port, or one Together view."
+        },
+        "sirr.askOnCloseLive": {
+          "type": "boolean",
+          "default": true,
+          "description": "Closing a live view whose run still records asks whether to stop recording (Stop recording, or Keep recording). Not asked when the run has ended or another view of the run is open."
+        },
+        "sirr.logLookTimes": {
+          "type": "boolean",
+          "default": false,
+          "description": "Write the times of the live views to the SIRR output channel: about every 5 s one line for each live view that is shown (looks a second, the request, the time of the page, how old the newest row is, long frames). For a report of a slow live view; off, nothing is measured."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[kaitai-struct]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.autoIndent": "advanced",
+        "diffEditor.ignoreTrimWhitespace": false
+      }
+    },
+    "keybindings": [
+      {
+        "command": "sirr.openRulesPreview",
+        "key": "ctrl+k v",
+        "mac": "cmd+k v",
+        "when": "editorTextFocus && (resourceLangId == sirr-rules || resourceFilename =~ /\\.rules\\.ini$/)"
+      },
+      {
+        "command": "sirr.removeSelected",
+        "args": "protocols",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == sirr.protocols && !inputFocus"
+      },
+      {
+        "command": "sirr.removeSelected",
+        "args": "monitor",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == sirr.monitor && !inputFocus"
+      },
+      {
+        "command": "sirr.removeSelected",
+        "args": "send",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == sirr.send && !inputFocus"
+      },
+      {
+        "command": "sirr.removeSelected",
+        "args": "recordings",
+        "key": "delete",
+        "mac": "cmd+backspace",
+        "when": "focusedView == sirr.recordings && !inputFocus"
+      }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "sirr.protocols",
+        "when": "sirr.noProtocols",
+        "contents": "No protocol yet. Add the .hexpat or .ksy of your protocol definition; SIRR makes the parser and a rules file.\n[Add protocol…](command:sirr.addProtocol)\n[Get started](command:workbench.action.openWalkthrough?%22sirr.sirr%23sirr.start%22)"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "sirr.start",
+        "title": "Get started with SIRR",
+        "description": "Add a protocol, listen, send, look at a session, check your rules.",
+        "steps": [
+          {
+            "id": "protocol",
+            "title": "Add your protocol",
+            "description": "Choose the .hexpat or .ksy of your protocol definition.\n[Add protocol…](command:sirr.addProtocol)",
+            "media": {
+              "markdown": "media/walkthrough/protocol.md"
+            },
+            "completionEvents": [
+              "onCommand:sirr.addProtocol"
+            ]
+          },
+          {
+            "id": "listen",
+            "title": "Listen on a port",
+            "description": "Drag a protocol onto Monitor and type the port.\n[Listen on a port…](command:sirr.start)",
+            "media": {
+              "markdown": "media/walkthrough/listen.md"
+            },
+            "completionEvents": [
+              "onCommand:sirr.start",
+              "onCommand:sirr.startSaved"
+            ]
+          },
+          {
+            "id": "send",
+            "title": "Send test messages",
+            "description": "Make a target (host and port) and drag protocols onto it; ▷ sends.\n[Send to a port…](command:sirr.send)",
+            "media": {
+              "markdown": "media/walkthrough/send.md"
+            },
+            "completionEvents": [
+              "onCommand:sirr.send"
+            ]
+          },
+          {
+            "id": "session",
+            "title": "Look at a session",
+            "description": "Open a session under Recordings; n goes to the next anomaly.\n[Show Recordings](command:sirr.recordings.focus)",
+            "media": {
+              "markdown": "media/walkthrough/session.md"
+            },
+            "completionEvents": [
+              "onCommand:sirr.openRecording",
+              "onCommand:sirr.openLive"
+            ]
+          },
+          {
+            "id": "rules",
+            "title": "Check your rules",
+            "description": "Open a rules file under Protocols; Problems and the preview check it.\n[Show Protocols](command:sirr.protocols.focus)",
+            "media": {
+              "markdown": "media/walkthrough/rules.md"
+            },
+            "completionEvents": [
+              "onCommand:sirr.openRules"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

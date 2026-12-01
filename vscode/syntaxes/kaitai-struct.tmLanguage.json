@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Kaitai Struct",
+  "scopeName": "source.ksy",
+  "comment": "A .ksy is YAML: this grammar only includes VS Code's YAML grammar, so the colours stay those of YAML (D-38 point 8).",
+  "patterns": [
+    {
+      "include": "source.yaml"
+    }
+  ]
+}

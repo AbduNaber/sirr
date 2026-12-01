@@ -1,0 +1,168 @@
+/* The Field view (D-34): VS Code's colours and fonts only. */
+:root {
+  --fg: var(--vscode-foreground);
+  --bg: var(--vscode-panel-background, var(--vscode-editor-background));
+  --mut: var(--vscode-descriptionForeground, #717171);
+  --bd: var(--vscode-panel-border, #8884);
+  --series: var(--vscode-charts-blue, #3794ff);
+  --delta: var(--vscode-focusBorder, #007fd4);
+  --warn: var(--vscode-editorWarning-foreground, #bf8803);
+  --err: var(--vscode-editorError-foreground, #e51400);
+  --lane: var(--vscode-editorWidget-background, #8881);
+  --hov: var(--vscode-list-hoverBackground, #8882);
+  --sel: var(--vscode-list-inactiveSelectionBackground, #8883);
+  /* D-54: the look of D-52 in the session tab's measure (media/session.css): panels on
+     a slightly lighter ground, darker wells, a dark bold table head, one accent (the focus colour)
+     for what is chosen; every colour from the theme */
+  --strong: var(--vscode-editor-foreground, var(--fg)); --deep: var(--vscode-input-background);
+  --panel: color-mix(in srgb, var(--fg) 6%, var(--bg)); --edge: var(--vscode-contrastBorder, transparent);
+  --quiet: color-mix(in srgb, var(--fg) 30%, var(--panel));
+  --well: color-mix(in srgb, var(--bg) 75%, var(--deep));
+  --head: color-mix(in srgb, var(--deep) 45%, var(--bg));
+  --raised: color-mix(in srgb, var(--fg) 16%, var(--bg));
+  --tint: color-mix(in srgb, var(--fg) 11%, var(--bg));
+  --acc: color-mix(in srgb, var(--delta) 30%, var(--bg));
+  --pick: color-mix(in srgb, var(--delta) 40%, var(--bg));
+  --pick2: color-mix(in srgb, var(--delta) 22%, var(--bg));
+  --track: color-mix(in srgb, var(--fg) 9%, var(--panel));
+  --grid: color-mix(in srgb, var(--fg) 12%, var(--panel));
+  --rulebg: color-mix(in srgb, var(--warn) 18%, var(--panel));
+  --rulefg: color-mix(in srgb, var(--warn) 70%, var(--strong));
+  --badbg: color-mix(in srgb, var(--err) 18%, var(--bg));
+  --badfg: color-mix(in srgb, var(--err) 70%, var(--strong));
+}
+@supports (color: rgb(from red r g b)) {
+  /* white on a dark background, black on a light one (and the other way round for --deep) */
+  :root { --strong: rgb(from var(--bg) clamp(0, (128 - r) * 8 + 128, 255) clamp(0, (128 - g) * 8 + 128, 255) clamp(0, (128 - b) * 8 + 128, 255));
+          --deep: rgb(from var(--bg) clamp(0, (r - 128) * 8 + 128, 255) clamp(0, (g - 128) * 8 + 128, 255) clamp(0, (b - 128) * 8 + 128, 255)); }
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: var(--vscode-font-size, 13px)/1.4 var(--vscode-font-family); overflow: hidden; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app { height: 100%; box-sizing: border-box; padding: 6px 8px 8px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 7px; }
+/* the bar: a panel; the field picker a box with ∿; the value a pill; the views a quiet segment */
+.tbar { display: flex; align-items: center; gap: 4px 8px; padding: 4px 8px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; }
+.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.mut { color: var(--mut); }
+.fbtn { display: inline-flex; align-items: center; gap: 6px; max-width: 45%; border: 1px solid var(--vscode-input-border, var(--quiet)); background: var(--well); color: var(--strong);
+  padding: 0 8px; border-radius: 4px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); line-height: 20px; }
+.fbtn:hover { border-color: var(--quiet); }
+.fbtn .ic { color: var(--series); } .fbtn .dd { color: var(--mut); font-family: var(--vscode-font-family); }
+.fbtn .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.seg { display: inline-flex; border-radius: 4px; overflow: hidden; background: var(--well); padding: 2px; gap: 2px; border: 1px solid var(--edge); }
+.seg button { border: 0; background: transparent; padding: 0 10px; border-radius: 3px; color: var(--mut); line-height: 18px; }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--raised); color: var(--strong); font-weight: 600; }
+.tog { border: 1px solid var(--quiet); border-radius: 10px; background: transparent; padding: 0 10px; color: var(--mut); line-height: 18px; white-space: nowrap; }
+.tog:hover { color: var(--fg); }
+.tog[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--strong); }
+.pill { display: inline-block; border-radius: 10px; padding: 0 9px; background: var(--tint); color: var(--fg); white-space: nowrap; font-size: 12px; line-height: 18px; }
+.pill.rule { background: var(--rulebg); color: var(--rulefg); }
+.pill.bad { background: var(--badbg); color: var(--badfg); }
+.info { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--quiet); border-radius: 50%; color: var(--mut); font-size: 10px; line-height: 1; cursor: help; flex: none; }
+.sp { flex: 1; }
+/* the chart (a panel of its own, its summary as pills above it) and the list of changes, the edge between them dragged */
+.main { display: grid; grid-template-columns: minmax(120px, 1fr) 7px minmax(0, var(--right, 360px)); min-height: 0; }
+.main.one { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+.chartbox { display: grid; grid-template-rows: auto minmax(60px, 1fr); gap: 6px; min-height: 0; min-width: 0; }
+.pills { display: flex; flex-wrap: wrap; gap: 4px 6px; min-height: 18px; max-height: 40px; overflow: hidden; }
+.plot { position: relative; min-height: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; overflow: hidden; user-select: none; }
+canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.split { cursor: col-resize; position: relative; touch-action: none; }
+.split::after { content: ""; position: absolute; left: 3px; top: 30%; bottom: 30%; width: 1px; background: var(--quiet); border-radius: 1px; }
+.split:hover::after, .split.drag::after { left: 2px; width: 3px; top: 0; bottom: 0; background: var(--delta); }
+.changes { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 6px; min-height: 0; min-width: 0; }
+.chh { display: flex; align-items: center; gap: 8px; padding: 3px 10px; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.chh b { color: var(--strong); font-size: 12.5px; }
+.chh .note { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.trans { display: flex; flex-wrap: wrap; gap: 4px; max-height: 64px; overflow: auto; }
+.trans:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border: 1px solid var(--edge); border-radius: 4px; background: var(--tint); padding: 0 7px; font-size: 11px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip:hover { background: var(--raised); }
+.chip i { font-style: normal; color: var(--mut); }
+.chip[aria-pressed="true"] { background: var(--acc); color: var(--strong); }
+.chip[aria-pressed="true"] i { color: inherit; }
+.chip.clr { background: transparent; color: var(--mut); font-family: var(--vscode-font-family); }
+.cframe { display: grid; grid-template-rows: 22px minmax(0, 1fr); min-height: 0; border: 1px solid var(--bd); border-radius: 5px; overflow: hidden; }
+.chead, .ci { display: grid; grid-template-columns: 94px 70px minmax(0, 1fr); gap: 6px; padding: 0 10px; align-items: center; white-space: nowrap; }
+.chead { color: var(--strong); font-size: 11.5px; font-weight: 600; background: var(--head); }
+.clist { overflow: auto; position: relative; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); }
+.cspace { position: relative; }
+.cspace .empty { position: absolute; left: 0; right: 0; font-family: var(--vscode-font-family); }
+.ci { position: absolute; left: 0; right: 0; height: 20px; cursor: pointer; user-select: none; }
+.ci:hover { background: var(--hov); }
+/* the selected change in the strong selection colour; the mark of Shift+click paler */
+.ci.sel { background: var(--pick); color: var(--strong); font-weight: 600; }
+.ci.sel2 { background: var(--pick2); color: var(--strong); }
+.ci.sel .t, .ci.sel2 .t { color: inherit; opacity: .8; }
+.span { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 10px; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; font-size: 12px; white-space: nowrap; overflow: hidden; min-height: 20px; }
+.span b { font-weight: 600; color: var(--strong); }
+.span .mut { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.span.hint { color: var(--mut); }
+.span .x { margin-left: auto; border: 0; background: transparent; color: var(--mut); padding: 0 6px; border-radius: 3px; }
+.span .x:hover { color: var(--fg); background: var(--hov); }
+/* on the chart: the dashed line of the hover and its box at the pointer; the range between the mark and the selection */
+.hline { position: absolute; top: 0; width: 0; border-left: 1px dashed var(--mut); pointer-events: none; }
+.tip { position: absolute; max-width: 340px; pointer-events: none; z-index: 2; padding: 3px 8px; border-radius: 4px; font-size: 11px; line-height: 1.45;
+  background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background, var(--bg))); color: var(--vscode-editorHoverWidget-foreground, var(--fg));
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--quiet)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, transparent); }
+.hline[hidden], .tip[hidden], .range[hidden] { display: none; }
+.range { position: absolute; top: 0; background: color-mix(in srgb, var(--delta) 12%, transparent); pointer-events: none; }
+.range .dur { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 0 7px; border-radius: 8px; white-space: nowrap;
+  background: var(--acc); color: var(--strong); font: 10.5px/16px var(--vscode-editor-font-family); }
+.selline.mark { opacity: .45; box-shadow: none; }
+/* D-53: the line at the selected message (over every kind of chart; a thin edge of
+   the background keeps it apart from bars of the same colour) and the field's value there */
+.selline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--delta); box-shadow: 0 0 0 1px var(--panel); pointer-events: none; }
+.selline[hidden] { display: none; }
+.now { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); background: var(--acc); color: var(--strong); border-radius: 10px; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.now[hidden] { display: none; }
+.now.bad { color: var(--badfg); background: var(--badbg); }
+.ci .t { color: var(--mut); } .ci .x { overflow: hidden; text-overflow: ellipsis; }
+.ci.older { display: block; color: var(--vscode-textLink-foreground); }
+/* What changes (D-54): a head panel (find box, Group [*] On/Off, the count, i); the table in a
+   framed panel with a dark bold sticky head; the count beside a full-width bar; First and Last as the
+   message number with its time pale after it */
+.wc { padding: 0; }
+.wchead { display: flex; gap: 8px; align-items: center; padding: 4px 8px; margin-bottom: 7px; font-size: 12px; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; flex-wrap: wrap; }
+.wchead .find { position: relative; flex: 0 1 260px; min-width: 120px; }
+.wchead .find::before { content: "⌕"; position: absolute; left: 7px; top: 50%; transform: translateY(-52%); color: var(--mut); pointer-events: none; }
+.wchead input[type="text"], .wchead #wcFind { width: 100%; box-sizing: border-box; height: 22px; padding: 0 8px 0 22px; border-radius: 4px; background: var(--well);
+  color: var(--vscode-input-foreground, var(--fg)); border: 1px solid var(--vscode-input-border, var(--quiet)); font: 12px var(--vscode-font-family); }
+.wchead #wcFind:focus { outline: 1px solid var(--delta); outline-offset: -1px; }
+.wchead #wcFind::placeholder { color: var(--vscode-input-placeholderForeground, var(--mut)); }
+.tblp { border: 1px solid var(--bd); border-radius: 5px; overflow: clip; }
+.wc table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; }
+.wc th { text-align: left; color: var(--strong); font-weight: 600; font-size: 11.5px; background: var(--head); padding: 3px 10px; position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+.wc td { padding: 1px 10px; font-family: var(--vscode-editor-font-family); font-size: 11.5px; line-height: 20px; }
+.wc tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--fg) 6%, var(--bg)); }
+.wc th.meterh { width: 34%; }
+th.num, td.num { text-align: right; }
+.mono { font-family: var(--vscode-editor-font-family); }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: var(--hov); }
+.meter { display: flex; align-items: center; gap: 8px; }
+.meter .track { flex: 1; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; min-width: 30px; }
+.meter .fill { display: block; height: 100%; background: var(--series); border-radius: 3px; }
+.meter b { font-weight: 500; color: var(--strong); min-width: 46px; text-align: right; }
+.when { white-space: nowrap; } .when b { color: var(--strong); font-weight: 600; } .when small { color: var(--mut); font-size: 10.5px; margin-left: 6px; }
+.wc tr.never td { font-family: var(--vscode-font-family); color: var(--mut); }
+.wc tr.nevers { cursor: pointer; } .wc tr.nevers:hover td { color: var(--fg); background: var(--hov); }
+.wc tr.item td { background: color-mix(in srgb, var(--deep) 12%, var(--bg)); }
+.wc tr.item:hover td { background: var(--hov); }
+.empty { padding: 12px; color: var(--mut); }
+.err { padding: 12px; color: var(--err); white-space: pre-wrap; }
+/* D-53 point 5: a grouped [*] row opens on its items that changed, indented below it */
+.wc .tw { display: inline-block; width: 14px; margin-left: -14px; color: var(--mut); cursor: pointer; text-align: center; }
+.wc .tw:hover { color: var(--fg); }
+.wc tbody td:first-child, .wc th:first-child { padding-left: 22px; }
+.wc tbody td.item { padding-left: 38px; }
+/* D-53 Watch: the fields that changed under a path, by structure; ← back from a chart */
+.wtitle { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; color: var(--strong); }
+.back { border: 1px solid var(--quiet); border-radius: 4px; background: transparent; padding: 0 8px; cursor: pointer; white-space: nowrap; }
+.back:hover { background: var(--hov); }
+.wc.watch tr.grp { cursor: pointer; } .wc.watch tr.grp:hover td { background: var(--hov); }
+.wc.watch tr.grp td { background: var(--panel); }
+.wc.watch tr.grp td:first-child { font-weight: 600; color: var(--strong); } .wc.watch tr.grp .mut { font-weight: 400; }
+.wc.watch tbody td.wf { padding-left: 38px; }
+.wc.watch tbody td.wi { padding-left: 54px; }

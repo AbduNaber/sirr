@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime output
+recordings/
+*.jsonl
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Schemas of the developer converter (python -m hexpat2ksy): drafts, the
+# activated schema and its generated parser. Your own protocols stay out of git.
+/schemas/*.ksy
+/schemas/*.hexpat
+/schemas/generated/
+/schemas/drafts/
+/schemas/backups/
+

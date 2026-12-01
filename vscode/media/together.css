@@ -1,0 +1,33 @@
+/* Together: on top of session.css. */
+/* D-54: the list at the left is a framed panel as the session tab's
+   message list (session.css .left, .head, .row.sel); each session a card as the session tab's
+   message panel, 7px apart, no lines; the session's colour only as a dot. */
+.tbody { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 7px; min-height: 0; }
+.tleft { display: grid; grid-template-rows: 22px minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; border: 1px solid var(--bd); border-radius: 5px; }
+.tleft .head, .trow { grid-template-columns: 92px minmax(0, 1fr) 84px 16px; }
+.trow span { overflow: hidden; text-overflow: ellipsis; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; vertical-align: 0; }
+.trow .dot { width: 7px; height: 7px; margin-right: 6px; }
+.cols { display: grid; grid-template-rows: minmax(0, 1fr); gap: 7px; min-height: 0; overflow: hidden; }
+.col { container-type: inline-size; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--panel); border: 1px solid var(--edge); border-radius: 5px; }
+.chead { display: flex; gap: 6px; align-items: center; flex: none; padding: 4px 6px 4px 10px; white-space: nowrap; overflow: hidden; }
+/* in a narrow card "N ms before" gives way first; in a very narrow one the time too; the name keeps
+   up to 40% and ↗ stays (one part at a time: a part that gives way a fraction of a pixel ends in "…") */
+.chead b { color: var(--strong); overflow: hidden; text-overflow: ellipsis; flex: none; max-width: 40%; }
+.chead .no { flex: none; font-variant-numeric: tabular-nums; }
+/* the time in a pill (a darker well, as the send form's inputs); how long before, pale */
+.chead .tp { flex: none; overflow: hidden; text-overflow: ellipsis; padding: 0 7px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 75%, var(--deep)); border: 1px solid var(--edge);
+  font: 11px var(--vscode-editor-font-family); font-variant-numeric: tabular-nums; }
+.chead .ago { color: var(--mut); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.chead .open { margin-left: auto; flex: none; color: var(--mut); }
+.chead .open:hover { color: var(--fg); }
+@container (max-width: 250px) { .chead .ago { display: none; } .chead .tp { flex: 0 1 auto; min-width: 0; } }
+/* an error or a warning: a tinted line in the card (the colours of the theme) */
+.col .alert { flex: none; margin: 0 8px 4px; padding: 1px 7px; border-radius: 4px; }
+.col .alert.e { background: color-mix(in srgb, var(--err) 16%, var(--panel)); color: color-mix(in srgb, var(--err) 65%, var(--strong)); }
+.col .alert.w { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); color: color-mix(in srgb, var(--warn) 65%, var(--strong)); }
+.cbody { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 8px; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size, 12px); }
+/* The header of the columns (Expand all, Collapse all), as the session tab's MESSAGE;
+   A title above the cards, not a panel of its own */
+.tright { display: grid; grid-template-rows: 22px minmax(0, 1fr); gap: 0; min-height: 0; min-width: 0; }
+.tright .sec { padding: 0 2px 0 4px; background: transparent; border: 0; border-radius: 0; flex-wrap: nowrap; }
