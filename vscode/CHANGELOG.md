@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- No change in the extension; it is licensed under the GNU General Public License, version 3 or later.
+
 ## 1.0.6
 
 - No change in the extension (the offline bundle's Windows installer is fixed).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.7
+
+- **License:** SIRR is licensed under the GNU General Public License, version 3 or later
+  (`GPL-3.0-or-later`), from 1.0.0 on. The history of the repository was written again for
+  this: every commit has new identifiers, and so do the tags `v1.0.0` to `v1.0.6`. A clone made
+  before takes the new history with `git fetch origin`, `git reset --hard origin/main` and
+  `git fetch origin --tags --force`. The release packages are built again; SIRR works as in 1.0.6.
+
 ## 1.0.6
 
 - **Offline bundle, Windows:** `install-windows.cmd` stopped with "C:\...\tools already exists":
