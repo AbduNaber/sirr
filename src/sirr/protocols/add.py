@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -142,7 +143,7 @@ def add_protocol(data: DataFolder, source: Path, name: str | None = None, port: 
     # Check with the compiler before anything is replaced.
     staging = folder / ".staging"
     shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir(parents=True)
+    staging.mkdir(parents=True, exist_ok=True)  # a file left in it (Windows) does not stop the command
     try:
         staged = staging / f"{name}.ksy"
         staged.write_text(schema_text, encoding="utf-8")
@@ -158,6 +159,10 @@ def add_protocol(data: DataFolder, source: Path, name: str | None = None, port: 
         except SchemaError as exc:
             raise LibraryError(str(exc)) from exc
         positions = compile_python(staged, compiler, staging / POSITION_PARSER, read_pos=True)
+        parser = folder / "parser"
+        # The old parsers go aside first, both or neither: on Windows a file that another sirr
+        # reads at this moment keeps its folder in place, and then nothing is changed at all.
+        _set_aside([parser, folder / POSITION_PARSER], Path(tempfile.mkdtemp(prefix="old-", dir=staging)))
         schema = folder / f"{name}.ksy"
         if schema.exists() and schema.read_text(encoding="utf-8") != schema_text:
             result.lines.append(f"Kept the previous schema as {backup(schema)}")
@@ -166,13 +171,8 @@ def add_protocol(data: DataFolder, source: Path, name: str | None = None, port: 
             shutil.copyfile(schema, staging / POSITION_PARSER / POSITION_SCHEMA)
         if suffix == ".hexpat" and source.resolve() != (folder / source.name).resolve():
             shutil.copyfile(source, folder / f"{name}.hexpat")
-        parser = folder / "parser"
-        # On Windows a file of the old parser that another sirr reads at this moment stays
-        # for a moment, and so does its folder: the new parser would go inside it.
-        _remove_old(parser)
         shutil.move(str(staging / "parser"), parser)
-        _remove_old(folder / POSITION_PARSER)  # never one of another schema
-        if positions.ok:
+        if positions.ok:  # else none: never one of another schema
             shutil.move(str(staging / POSITION_PARSER), folder / POSITION_PARSER)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -322,14 +322,23 @@ def copy_protocol(data: DataFolder, protocol: str, new: str) -> AddResult:
     return result
 
 
-def _remove_old(folder: Path) -> None:
-    """Remove a generated parser folder before its new one takes its place; LibraryError when
-    a file in it stays open in another program (Windows), so that nothing goes inside it."""
+def _set_aside(folders: list[Path], place: Path) -> None:
+    """Move the generated parser folders that exist into ``place`` before the new ones take
+    their place (the caller removes ``place``). All or nothing: when one cannot be moved
+    because a file in it stays open in another program (Windows), those moved go back and
+    LibraryError says so; nothing was changed then."""
+    moved: list[Path] = []
     try:
-        winfiles.remove_tree(folder)
+        for folder in folders:
+            if os.path.lexists(folder):
+                winfiles.retry(lambda: os.rename(folder, place / folder.name), winfiles.MOVE_ATTEMPTS)
+                moved.append(folder)
     except PermissionError:
-        raise LibraryError(f"{folder} could not be replaced: a file in it is open in another program "
-                           "(a sirr run or sirr report reading it); run the command again") from None
+        for folder in reversed(moved):
+            os.rename(place / folder.name, folder)
+        raise LibraryError(f"{folders[len(moved)]} could not be replaced: a file in it is open in another "
+                           "program (a sirr run or sirr report reading it); nothing was changed, "
+                           "run the command again") from None
 
 
 def deletion(data: DataFolder, name: str) -> list[Path]:

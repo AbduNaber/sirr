@@ -13,7 +13,7 @@ const F = require("./forms");
 const { parseRunArgs, startBodyOf, runWords, nextPort, portOfRun, samePathText, buildTarget, stopAllQuestion, trashSessionQuestion,
         replayRange, replayArgs, sessionPathOf, resetQuestion, sessionSwitchText, andList, restartQuestion,
         pendingWith, pendingWithout, pendingRemove, REMOVE_KINDS, removalPlan, removalQuestion, nothingToRemove, refusedText,
-        sendLineParts, targetText, sameTarget, fileTarget, targetFileOf, targetFileName, sendWordsKey, sendCommandWords,
+        sendLineParts, targetText, sameTarget, fileTarget, targetFileOf, targetFileName, sendWordsKey, sendCommandWords, shellWords,
         startingTitle, progressAfter, stopNothingText, addedText, addToPortItems } = require("./helpers");
 const { isLive } = require("./session");
 
@@ -453,12 +453,12 @@ function registerCommands(context, api, views, output, refresh, tools, rules, se
     } else {
       const runs = (await api.get("running").catch(() => ({ runs: [] }))).runs || [];
       ports = [...new Set([data.port, ...runs.filter(r => data.pid && r.pid === data.pid).map(r => r.port)].map(Number))].sort((a, b) => a - b);
-      words = String(data.command).trim().split(/\s+/);
+      words = shellWords(data.command);  // a quoted path stays one word
       if (words[0] === "sirr") words.shift();
     }
     const where = `udp/${ports.join(", ")}`;
     const choice = await vscode.window.showWarningMessage(`Run ${where} in a terminal?`, {
-      modal: true, detail: `SIRR stops the background run and starts the same command in a terminal, with the terminal screen. A new session starts.\n\nsirr ${words.join(" ")}` }, "Run in a terminal");
+      modal: true, detail: `SIRR stops the background run and starts the same command in a terminal, with the terminal screen. A new session starts.\n\n${F.shellJoin(["sirr", ...words])}` }, "Run in a terminal");
     if (choice !== "Run in a terminal") return;
     for (const port of ports) if (!(await act("stop", { port }))) return;
     const terminal = vscode.window.createTerminal({ name: `SIRR ${where}`, shellPath: tools.python, shellArgs: ["-m", "sirr", ...words], env: tools.env });

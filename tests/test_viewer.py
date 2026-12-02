@@ -338,6 +338,9 @@ class TestViewerCode:
         heading with one saved run (D-25 rule 5), the recent runs, a run name back to a start."""
         view = _run_viewer({"monitor": [
             ["runWords", "sirr run meter status --port 5005 --rules bench"],
+            # A quoted path stays one word, as sirr.run.runspec.command_line wrote it.
+            ["runWords", "sirr run meter --rules 'C:\\my data\\O''Brien.ini'", True],
+            ["runWords", "sirr run meter --rules '/my data/O'\"'\"'Brien.ini'", False],
             ["parseRunArgs", ["meter", "--port", "5005,5006", "--rules", "bench", "--save", "lab"]],
             ["lineRunNames", ["meter", "status", "--port", "5005"]],
             ["lineRunNames", ["--port", "5009"]],
@@ -351,6 +354,8 @@ class TestViewerCode:
         ]}, tmp_path)
         assert view["monitor"] == [
             ["meter", "status", "--port", "5005", "--rules", "bench"],
+            ["meter", "--rules", "C:\\my data\\O'Brien.ini"],
+            ["meter", "--rules", "/my data/O'Brien.ini"],
             {"protocols": ["meter"], "ports": [5005, 5006], "rules": "bench"},
             ["meter@5005", "status@5005"], ["port-5009-unmatched"],
             "Ports", "Saved runs", "Saved runs",

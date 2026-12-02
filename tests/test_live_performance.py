@@ -197,8 +197,8 @@ def test_nine_live_tabs_look_as_often_as_one(tabs: dict[int, TabsResult]) -> Non
         f"looks/s of each tab: 1 tab {one.looks_per_tab:.1f}, 9 tabs {nine.looks_per_tab:.1f} ({cores} cores)"
 
 
-# A file system on which each call takes this long (Windows with an on-access scanner after many
-# files were written: a look's refresh took 10 to 100 ms in CI, the server waiting, not working).
+# A file system on which each call takes this long (Windows, a busy disk after many files were
+# written: a look's refresh took 10 to 100 ms in CI, the server waiting, not working).
 # A look that waits now takes at most two refreshes (the one under way, then the one after it):
 # 40 ms of the 80 ms between looks, room left for a slow machine (at 30 ms an Ubuntu runner fell
 # just short). The look before the change could not pass: 1000 / 20 / 9 = 5.6 a second.

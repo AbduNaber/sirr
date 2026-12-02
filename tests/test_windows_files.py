@@ -401,19 +401,60 @@ class TestTrash:
 
 
 class TestParserFolder:
-    def test_an_old_parser_that_stays_is_reported_not_nested(self, windows: None, tmp_path: Path,
-                                                             monkeypatch: pytest.MonkeyPatch) -> None:
-        parser = tmp_path / "parser"
-        parser.mkdir()
-        (parser / "meter.py").write_text("x", encoding="utf-8")
-        monkeypatch.setattr(winfiles.shutil, "rmtree", lambda path, ignore_errors=False: None)
-        with pytest.raises(LibraryError, match="open in another program"):
-            add_module._remove_old(parser)
+    def _parsers(self, tmp_path: Path) -> list[Path]:
+        folders = [tmp_path / "parser", tmp_path / "parser-pos"]
+        for folder in folders:
+            folder.mkdir()
+            (folder / "meter.py").write_text(folder.name, encoding="utf-8")
+        return folders
 
-    def test_an_old_parser_is_removed(self, windows: None, tmp_path: Path) -> None:
-        parser = tmp_path / "parser"
-        parser.mkdir()
-        (parser / "meter.py").write_text("x", encoding="utf-8")
-        add_module._remove_old(parser)
-        add_module._remove_old(parser)  # none there: nothing to do
-        assert not parser.exists()
+    def test_old_parsers_go_aside_together(self, windows: None, tmp_path: Path) -> None:
+        folders = self._parsers(tmp_path)
+        place = tmp_path / "old"
+        place.mkdir()
+        add_module._set_aside(folders, place)
+        assert not any(folder.exists() for folder in folders)
+        assert sorted(p.name for p in place.iterdir()) == ["parser", "parser-pos"]
+        add_module._set_aside(folders, place)  # none there: nothing to do
+
+    def test_one_that_stays_open_puts_the_other_back_and_changes_nothing(
+            self, windows: None, refuse: Refusals, tmp_path: Path) -> None:
+        folders = self._parsers(tmp_path)
+        place = tmp_path / "old"
+        place.mkdir()
+        refuse.patch(os, "rename", "parser-pos", None)  # the second: a file in it stays open
+        with pytest.raises(LibraryError, match="parser-pos could not be replaced.*nothing was changed"):
+            add_module._set_aside(folders, place)
+        assert [(folder / "meter.py").read_text(encoding="utf-8") for folder in folders] == ["parser", "parser-pos"]
+        assert list(place.iterdir()) == []
+
+    def test_a_moment_of_refusal_is_waited_for(self, windows: None, refuse: Refusals, tmp_path: Path) -> None:
+        folders = self._parsers(tmp_path)
+        place = tmp_path / "old"
+        place.mkdir()
+        refuse.patch(os, "rename", "parser", 2)
+        add_module._set_aside(folders, place)
+        assert refuse.refused == 2 and not folders[0].exists()
+
+    @pytest.mark.skipif(shutil.which("kaitai-struct-compiler") is None, reason="needs the Kaitai Struct compiler")
+    def test_protocol_update_with_a_parser_open_changes_nothing(
+            self, windows: None, refuse: Refusals, tmp_path: Path) -> None:
+        # Before, the new schema was written (and the old one kept as a backup) and then the
+        # removal of the open parser folder failed: a schema without its parser.
+        from importlib import resources
+
+        data = DataFolder(tmp_path / "SIRR-Data")
+        data.ensure()
+        source = tmp_path / "meter.ksy"
+        source.write_text((resources.files("sirr") / "demo" / "demo_protocol.ksy").read_text(encoding="utf-8"),
+                          encoding="utf-8")
+        assert add_module.add_protocol(data, source, name="meter").ok
+        folder = data.protocol_folder("meter")
+        before = {path.relative_to(folder): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
+        source.write_text(source.read_text(encoding="utf-8") + "\n# a change\n", encoding="utf-8")
+        refuse.patch(os, "rename", "parser-pos", None)
+        with pytest.raises(LibraryError, match="nothing was changed"):
+            add_module.add_protocol(data, source, name="meter", update=True)
+        after = {path.relative_to(folder): path.read_bytes() for path in folder.rglob("*")
+                 if path.is_file() and ".staging" not in path.parts}
+        assert after == before

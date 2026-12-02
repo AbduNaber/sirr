@@ -38,9 +38,42 @@ function ask(question, value = null) {
 }
 
 /* Pure helpers (tested in tests/test_viewer.py; the harness loads up to "monitor screen"). */
-function runWords(command) {  // the arguments of a run's command line: "sirr run meter --port 5005" -> [...]
-  const words = String(command || "").trim().split(/\s+/).filter(Boolean);
+function runWords(command, windows = VIEWER_ON_WINDOWS) {  // "sirr run meter --port 5005" -> [meter, --port, 5005]
+  const words = commandWords(command, windows);
   return words[0] === "sirr" && words[1] === "run" ? words.slice(2) : words;
+}
+/* The words of a command line as SIRR writes it (sirr.run.runspec.command_line), so that a quoted
+   path stays one word: as a POSIX shell reads it ('single', "double" with \ escapes, \ outside
+   quotes), or with `windows` as PowerShell reads it (in 'single' quotes a doubled quote, ' or a
+   typographic one, is one quote; \ is a plain character). The viewer runs on the computer of the
+   server, so its browser says which. The same as shellWords of the VS Code extension. */
+var VIEWER_ON_WINDOWS = typeof navigator !== "undefined" && /Windows/.test(navigator.userAgent || "");
+function commandWords(text, windows = VIEWER_ON_WINDOWS) {
+  const s = String(text || ""), out = [];
+  const quote = c => c === "'" || (windows && "\u2018\u2019\u201a\u201b".includes(c));
+  let word = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote(c)) {
+      let j = i + 1, part = "";
+      for (; j < s.length; j++) {
+        if (!quote(s[j])) { part += s[j]; continue; }
+        if (windows && j + 1 < s.length && quote(s[j + 1])) { part += s[++j]; continue; }
+        break;
+      }
+      word = (word || "") + part;
+      i = j;
+    } else if (c === '"') {
+      let j = i + 1, part = "";
+      while (j < s.length && s[j] !== '"') { if (!windows && s[j] === "\\" && j + 1 < s.length) j++; part += s[j]; j++; }
+      word = (word || "") + part;
+      i = j;
+    } else if (!windows && c === "\\" && i + 1 < s.length) word = (word || "") + s[++i];
+    else if (/\s/.test(c)) { if (word !== null) { out.push(word); word = null; } }
+    else word = (word || "") + c;
+  }
+  if (word !== null) out.push(word);
+  return out;
 }
 function parseRunArgs(args) {  // protocols, ports, rules of a line's words
   const out = { protocols: [], ports: [], rules: null };

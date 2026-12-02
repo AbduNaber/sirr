@@ -404,3 +404,30 @@ def test_the_tools_of_the_windows_package_go_first_on_path(tmp_path: Path) -> No
     elsewhere = {"PATH": "/usr/bin", "JAVA_HOME": "/opt/java"}  # not the package: nothing changes
     assert use_package_tools(str(tmp_path / "venv" / "bin" / "python"), elsewhere) == []
     assert elsewhere == {"PATH": "/usr/bin", "JAVA_HOME": "/opt/java"}
+
+
+def test_output_to_a_pipe_on_windows_is_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
+    # On Windows a pipe or a file got cp1252: "⚠" stopped the command (UnicodeEncodeError) and
+    # "µ" reached the VS Code extension, which reads UTF-8, as another character.
+    import io
+
+    from sirr.cli.common import use_utf8_output
+
+    raw_out, raw_err = io.BytesIO(), io.BytesIO()
+    out = io.TextIOWrapper(raw_out, encoding="cp1252")
+    err = io.TextIOWrapper(raw_err, encoding="utf-8")  # already UTF-8: left as it is
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    assert use_utf8_output(windows=False) == [] and out.encoding == "cp1252"  # elsewhere: nothing changes
+    assert use_utf8_output(windows=True) == ["stdout"]
+    print("⚠ 2 warnings ▸ 3.0 µs → done", end="")
+    out.flush()
+    assert raw_out.getvalue().decode("utf-8") == "⚠ 2 warnings ▸ 3.0 µs → done"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the code page of a pipe is a Windows matter")
+def test_sirr_writes_utf8_into_a_pipe_on_windows() -> None:
+    script = "import sys; from sirr.cli.common import use_utf8_output; use_utf8_output(); print('⚠ → µ')"
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.decode("utf-8").strip() == "⚠ → µ"

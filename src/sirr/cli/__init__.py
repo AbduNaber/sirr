@@ -20,6 +20,7 @@ from sirr.cli.common import (
     _silence_stdout,
     data_folder,
     use_package_tools,
+    use_utf8_output,
 )
 from sirr.cli.folders import open_main
 from sirr.cli.library import config_main, migrate_main, protocol_main, rules_main
@@ -95,6 +96,7 @@ version; {PROG_NAME} --self-test checks the installation."""
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     use_package_tools()  # the Windows package's compiler and Java, also for python -m sirr
+    use_utf8_output()  # Windows: a pipe or a file gets UTF-8, as the extension and the logs read it
     if not arguments or arguments[0] in ("-h", "--help", "help"):
         from sirr.cli.help import print_overview
 

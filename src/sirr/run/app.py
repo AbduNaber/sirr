@@ -53,7 +53,11 @@ from sirr.run.shared import (
     shared_ports,
 )
 
-SHUTDOWN_TIMEOUT_SECONDS = 5.0
+# Longest wait of each step of a stop (reception, decoding, writing) to finish what is queued.
+# The writer is a daemon thread: one still writing when the wait ends is cut off with the
+# process (the records left are lost and the session is not ended), so the wait is long; it
+# only lasts that long on a slow disk (a virus scanner on Windows), a usual stop is at once.
+SHUTDOWN_TIMEOUT_SECONDS = 30.0
 # Longest wait of the presentation for a session switch to pass the queues.
 SWITCH_TIMEOUT_SECONDS = 10.0
 _MIB = 1024 * 1024

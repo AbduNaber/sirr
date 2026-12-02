@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Run in a terminal keeps a quoted path of the run's command line as one word.
+
 ## 1.0.1
 
 - Several live session tabs on Windows update as often as one (the server shares a reading

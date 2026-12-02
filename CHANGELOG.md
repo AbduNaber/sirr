@@ -1,10 +1,26 @@
 # Changelog
 
+## 1.0.2
+
+- **Windows, output to a pipe or a file:** `sirr` writes UTF-8 there. It wrote the ANSI code page
+  (cp1252): a character outside it (the terminal's ▸ ● ⚠, an arrow in a message) stopped the
+  command, and one inside it (µ, —) reached the VS Code extension and the run logs, which read
+  UTF-8, as another character. A console is as before.
+- **`sirr protocol update` with a parser open:** the old parser folders go aside before the new
+  schema is written, both or neither. When a file of one stays open in another program (a run or
+  `sirr report` reading it, Windows), nothing is changed and the command says so; before, the new
+  schema was written and the protocol was left without its parser.
+- **A run's command line with a quoted path** (a space or a quote in it) is read as one word by
+  the viewer's Save of a run and by VS Code's Run in a terminal; they split it at each space.
+- **Stopping a run** waits up to 30 s (was 5 s) for each step to finish what is queued. On a slow
+  disk the writing was cut off with the process: the records left were lost and the session was
+  not ended. A usual stop ends at once, as before.
+
 ## 1.0.1
 
 - **Several live tabs on Windows:** each look of a live session read what was new under the
-  session's lock, one after the other. On Windows a reading can take 10 to 100 ms (an on-access
-  virus scanner after many files were written), so 9 tabs got about 1 to 8 updates a second
+  session's lock, one after the other. On Windows a reading can take 10 to 100 ms (a busy disk
+  after many files were written, or a virus scanner), so 9 tabs got about 1 to 8 updates a second
   each instead of about 11. Looks that wait while another one reads now share a reading that
   began after they asked: they see the same messages, and 9 tabs update as often as one. A
   look also keeps the index and data files it reads open until it ends (4 opens instead of

@@ -36,6 +36,31 @@ def use_package_tools(executable: str = sys.executable,
     return found
 
 
+def use_utf8_output(windows: bool = sys.platform == "win32") -> list[str]:
+    """Write stdout and stderr in UTF-8 on Windows when they go to a pipe or a file.
+
+    A Windows console takes any character, but a pipe or a file gets the ANSI code page
+    (cp1252): a character outside it (the terminal's ▸ ● ⚠, an arrow in a message)
+    stopped the command with UnicodeEncodeError, and one inside it (µ, —) reached the VS Code
+    extension and the run logs, which read UTF-8, as another character. Returns the names of
+    the streams changed; elsewhere, and on a console, nothing changes.
+    """
+    changed = []
+    if not windows:
+        return changed
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "").replace("_", "")
+        if encoding in ("utf8", "") or not hasattr(stream, "reconfigure"):
+            continue
+        try:
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (OSError, ValueError):
+            continue
+        changed.append(name)
+    return changed
+
+
 PROG_NAME = "sirr"
 
 
