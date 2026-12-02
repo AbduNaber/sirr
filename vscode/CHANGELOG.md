@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Start on Windows, right after a stop of the same runs, shows the check line of this start.
+
 ## 1.0.2
 
 - Run in a terminal keeps a quoted path of the run's command line as one word.

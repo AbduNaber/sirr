@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+- **A start after a stop on Windows** (Monitor's Start, VS Code, `/api/start`) could show the
+  check line of the earlier start ("Check of udp/N (a, b): 0.01 s" instead of "kept result")
+  and its error lines. The starts of a run name share one log, and a stopped run writes its
+  last lines ("Stopped.", its sessions) after the stop has answered. On Windows the stopped
+  process wrote them at its own place in the log, over the first line of the next start. The
+  log is now opened so that every process adds at its end, as on Linux and macOS.
+
 ## 1.0.2
 
 - **Windows, output to a pipe or a file:** `sirr` writes UTF-8 there. It wrote the ANSI code page

@@ -486,13 +486,50 @@ def test_a_start_with_several_protocols_on_one_port(server: ReportServer, prepar
     assert re.fullmatch(rf"Check of udp/{port} \(meter, status\): \d+\.\d\d s", started["lines"][0])
     assert len(started["lines"]) == 1 and started["lines"][0] in Path(started["log"]).read_text(encoding="utf-8")
     assert _post(server, "stop", {"port": port})["stopped"] == [f"meter@{port}", f"status@{port}"]
+    cache = prepared.root / ".cache" / "checks"
+    kept = sorted(path.name for path in cache.iterdir()) if cache.is_dir() else None
     again = _post(server, "start", {"protocols": ["meter", "status"], "port": port})
-    assert again["lines"] == [f"Check of udp/{port} (meter, status): kept result"]
+    # On a failure: the kept results before the second start, and the logs of both starts.
+    assert again["lines"] == [f"Check of udp/{port} (meter, status): kept result"], (
+        kept, Path(started["log"]).read_text(encoding="utf-8", errors="replace")[-1500:],
+        Path(again["log"]).read_text(encoding="utf-8", errors="replace")[-1500:])
     assert _post(server, "stop", {"port": port})["stopped"] == [f"meter@{port}", f"status@{port}"]
     # A protocol alone on its port is not checked: no line.
     alone = _post(server, "start", {"protocol": "meter", "port": port})
     assert "lines" not in alone
     assert _post(server, "stop", {"port": port})["stopped"] == [f"meter@{port}"]
+
+
+def test_the_last_lines_of_a_stopped_run_go_to_the_end_of_its_log(tmp_path: Path) -> None:
+    """The starts of a run name share its log. A stop answers when the running files are gone;
+    the stopped process still writes its last lines ("Stopped.") after that, when the next
+    start may have begun. Those lines go to the end of the log, never over the lines of the
+    next start: then the next start would show the check line of the earlier one."""
+    log = tmp_path / "run.log"
+    go = tmp_path / "go"
+    late = ("import pathlib, sys, time\n"
+            "while not pathlib.Path(sys.argv[1]).exists(): time.sleep(0.01)\n"
+            "sys.stdout.buffer.write(b'Stopped.\\nThe session had no messages; it was removed.\\n')\n")
+    with control.open_log(log) as output:
+        output.write(b"$ sirr run meter status --port 9004\nCheck of udp/9004 (meter, status): 0.01 s\n")
+        output.flush()
+        stopped = subprocess.Popen([sys.executable, "-c", late, str(go)], stdout=output)
+    try:
+        with control.open_log(log) as output:  # the next start, while the stopped process ends
+            output.write(b"$ sirr run meter status --port 9004\n")
+            output.flush()
+            subprocess.run([sys.executable, "-c",
+                            "import sys; sys.stdout.buffer.write(b'Check of udp/9004 (meter, status): kept result\\n')"],
+                           stdout=output, check=True, timeout=60)
+        go.touch()
+        assert stopped.wait(timeout=60) == 0
+    finally:
+        stopped.kill()
+    assert control._check_lines(log) == ["Check of udp/9004 (meter, status): kept result"]
+    assert log.read_bytes().splitlines() == [
+        b"$ sirr run meter status --port 9004", b"Check of udp/9004 (meter, status): 0.01 s",
+        b"$ sirr run meter status --port 9004", b"Check of udp/9004 (meter, status): kept result",
+        b"Stopped.", b"The session had no messages; it was removed."]
 
 
 def test_a_start_that_listens_after_more_than_three_seconds_is_accepted(

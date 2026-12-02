@@ -18,7 +18,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from sirr.protocols.library import RULES_SUFFIX, DataFolder
 from sirr.run.runspec import RunSpec, command_line
@@ -158,13 +158,50 @@ def _without_option(words: list[str], option: str) -> list[str]:
     return without(words, option)
 
 
+# Windows: the right to add at the end of a file and no other write right; SYNCHRONIZE for
+# ordinary (synchronous) writes. Every share mode: a log is read while it is written.
+_FILE_APPEND_DATA = 0x0004
+_SYNCHRONIZE = 0x00100000
+_SHARE_ALL = 0x0007  # read, write, delete
+_OPEN_ALWAYS = 4
+_FILE_ATTRIBUTE_NORMAL = 0x80
+
+
+def open_log(log: Path) -> BinaryIO:
+    """``log`` opened to add lines at its end, for this process and every process started
+    with it as its output.
+
+    The starts of a run name share its log, and a stopped run writes its last lines after
+    its stop has answered, when the next start may have begun. POSIX: the append mode is
+    part of the open file, so the started process adds at the end too. Windows: Python's
+    append mode moves to the end only for the writes of this process; a started process
+    writes at its own place, over the lines added since (the next start's), so the next
+    start showed the check line of the earlier one. A handle that may only add at the end
+    adds at the end for every process that has it.
+    """
+    if sys.platform != "win32":
+        return log.open("ab")
+    import _winapi
+    import msvcrt
+
+    handle = _winapi.CreateFile(str(log), _FILE_APPEND_DATA | _SYNCHRONIZE, _SHARE_ALL, 0,
+                                _OPEN_ALWAYS, _FILE_ATTRIBUTE_NORMAL, 0)
+    try:
+        descriptor = msvcrt.open_osfhandle(handle, os.O_APPEND)
+    except BaseException:
+        _winapi.CloseHandle(handle)
+        raise
+    return open(descriptor, "ab")
+
+
 def spawn(data: DataFolder, arguments: list[str], log: Path) -> subprocess.Popen[bytes]:
     """Start ``sirr ARGUMENTS`` as a detached process of this computer (D-22), its output in ``log``."""
     log.parent.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "SIRR_DATA": str(data.root)}
     command = [sys.executable, "-m", "sirr", *arguments]
-    with log.open("ab") as output:
+    with open_log(log) as output:
         output.write(f"$ {command_line(arguments)}\n".encode())
+        output.flush()  # before the lines of the process
         if sys.platform == "win32":
             flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output, stderr=output,

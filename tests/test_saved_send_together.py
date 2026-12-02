@@ -176,31 +176,38 @@ def test_a_single_send_reports_a_target_it_cannot_send_to(prepared: DataFolder,
 
 def test_the_status_file_has_each_line_and_the_sums(prepared: DataFolder, receivers: list[Receiver]) -> None:
     one, two, _ = receivers
-    add_line(prepared, "bench", "send", ["demo", "--port", str(one.port), "--count", "200", "--rate", "40"])
-    add_line(prepared, "bench", "send", ["demo", "--port", str(two.port), "--count", "100", "--rate", "20"])
+    add_line(prepared, "bench", "send", ["demo", "--port", str(one.port), "--count", "400", "--rate", "40"])
+    add_line(prepared, "bench", "send", ["demo", "--port", str(two.port), "--count", "200", "--rate", "20"])
     process = _start("--saved", "bench")
     path = status_path(prepared.root, process.pid)
+
+    def at_their_rates(lines: list[dict[str, Any]]) -> bool:
+        # The rate is that of the last 2 s: both lines have sent for more than that. A busy
+        # machine can stop the process for a moment, and the send makes up for it after
+        # (at the same absolute times): a state of one moment may be below the rate, so
+        # wait for one at both rates (10 s of sending).
+        return (len(lines) == 2 and lines[1]["sent"] >= 55 and lines[1]["state"] == "sending"
+                and lines[0]["rate"] == pytest.approx(40, rel=0.15) and lines[1]["rate"] == pytest.approx(20, rel=0.15))
+
     try:
-        # The rate is that of the last 2 s: wait until both lines have sent for more than that.
-        state = _state_when(path, lambda lines: len(lines) == 2 and lines[1]["sent"] >= 55, timeout=60)
+        state = _state_when(path, at_their_rates, timeout=60)
         first, second = state["saved"]["lines"]
         assert state["command"] == "sirr send --saved bench" and state["saved"]["name"] == "bench"
         assert (state["host"], state["port"]) == (None, None)  # each line has its own target
         assert (first["line"], first["host"], first["port"], first["count"], first["state"]) == \
-            (1, "127.0.0.1", one.port, 200, "sending")
-        assert (second["line"], second["port"], second["count"], second["state"]) == (2, two.port, 100, "sending")
-        assert first["command"] == f"sirr send demo --port {one.port} --count 200 --rate 40"
-        assert first["rate"] == pytest.approx(40, rel=0.15) and second["rate"] == pytest.approx(20, rel=0.15)
+            (1, "127.0.0.1", one.port, 400, "sending")
+        assert (second["line"], second["port"], second["count"], second["state"]) == (2, two.port, 200, "sending")
+        assert first["command"] == f"sirr send demo --port {one.port} --count 400 --rate 40"
         assert state["rate"] == pytest.approx(first["rate"] + second["rate"], abs=0.02)
-        assert state["sent"] == first["sent"] + second["sent"] and state["count"] == 300
-        assert state["left"] == first["left"] + second["left"] == 300 - state["sent"]
-        assert first["left"] == 200 - first["sent"] and second["left"] == 100 - second["sent"]
+        assert state["sent"] == first["sent"] + second["sent"] and state["count"] == 600
+        assert state["left"] == first["left"] + second["left"] == 600 - state["sent"]
+        assert first["left"] == 400 - first["sent"] and second["left"] == 200 - second["sent"]
         assert first["sent"] > second["sent"]  # 40 a second against 20: the same start
         out, err = process.communicate(timeout=60)
     finally:
         process.kill()
     assert process.returncode == EXIT_OK, err
-    assert out.splitlines()[-2:] == ["Line 1: sent 200 datagrams.", "Line 2: sent 100 datagrams."]
+    assert out.splitlines()[-2:] == ["Line 1: sent 400 datagrams.", "Line 2: sent 200 datagrams."]
     assert not path.exists()
 
 
