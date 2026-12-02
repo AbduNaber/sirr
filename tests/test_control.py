@@ -194,6 +194,35 @@ def test_a_stale_or_foreign_running_file_never_counts(prepared: DataFolder, monk
     assert not running_path(prepared, name).exists()  # the stale file was pruned
 
 
+def test_a_run_started_through_a_launcher_is_its_child(prepared: DataFolder,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """On Windows a virtual environment's python.exe is a launcher that starts the interpreter
+    as its child: the spawned pid is the launcher's, the running file's is the child's, and the
+    file names the launcher as its parent. The start sees its run, and answers the run's pid."""
+    import os
+
+    from conftest import make_run
+    from sirr.run.running import register
+
+    port = free_udp_port()
+    name = f"{PLAIN_PROTOCOL}@{port}"
+    launcher = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+
+    def through_a_launcher(data: DataFolder, arguments: list[str], log: Path) -> subprocess.Popen[bytes]:
+        path = register(data, make_run(data, PLAIN_PROTOCOL, port), pid=os.getpid())  # the "child"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**record, "parent": launcher.pid}), encoding="utf-8")
+        return launcher
+
+    monkeypatch.setattr(control, "spawn", through_a_launcher)
+    try:
+        answer = control.start_run(prepared, {"protocol": PLAIN_PROTOCOL, "port": port})
+    finally:
+        launcher.kill()
+        launcher.wait()
+    assert answer["runs"] == [name] and answer["pid"] == os.getpid()
+
+
 def test_a_send_without_an_end_is_ended_by_its_pid(server: ReportServer) -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as receiver:
         receiver.bind(("127.0.0.1", 0))

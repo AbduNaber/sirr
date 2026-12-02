@@ -3,10 +3,12 @@ Offline installation of SIRR on Windows; no network access is needed.
 
     install-windows.cmd [-Target DIR] [-Python PATH] [-Test]
 
--Target defaults to %USERPROFILE%\sirr and must not exist yet, so that an
-existing installation is never overwritten.
--Test runs the test suite after installing. -Python selects the interpreter
-(default: the "py -3" launcher, otherwise "python"; Python 3.11 to 3.14).
+-Target defaults to %USERPROFILE%\sirr. An earlier installation made by this script
+(a folder with .venv\pyvenv.cfg and the pyproject.toml of sirr) is removed first and
+installed again; any other existing folder is never touched.
+-Test runs the test suite after installing, as continuous integration runs it.
+-Python selects the interpreter. Without it, the first of "python", "py -3",
+"py -3.14" ... "py -3.11" that runs and is Python 3.11 to 3.14 is used.
 #>
 param(
     [string]$Target = (Join-Path $env:USERPROFILE "sirr"),
@@ -26,28 +28,63 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { Fail "command failed: $Program $($Arguments -join ' ')" }
 }
 
-# Interpreter: an explicit -Python, the py launcher, or python on PATH.
+function Get-PythonVersion([string[]]$Command) {
+    # "3.13" when the command runs a Python; $null when it does not run.
+    $ErrorActionPreference = "Continue"  # here only: a missing py version writes to stderr
+    try {
+        $program = $Command[0]
+        $arguments = @($Command | Select-Object -Skip 1)
+        $version = (& $program @arguments -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null) | Select-Object -Last 1
+        if ($LASTEXITCODE -eq 0 -and $version -match '^\d+\.\d+$') { return $version }
+    } catch { }
+    return $null
+}
+
+function Test-Supported([string]$Version) {
+    $parts = $Version.Split(".") | ForEach-Object { [int]$_ }
+    return $parts[0] -eq 3 -and $parts[1] -ge 11 -and $parts[1] -le 14
+}
+
+# Interpreter: an explicit -Python, else the first supported one of the usual commands.
 if ($Python) {
     $PythonCommand = @($Python)
-} elseif (Get-Command py -ErrorAction SilentlyContinue) {
-    $PythonCommand = @("py", "-3")
-} elseif (Get-Command python -ErrorAction SilentlyContinue) {
-    $PythonCommand = @("python")
+    $Found = Get-PythonVersion $PythonCommand
+    if (-not $Found) { Fail "$Python does not run; give the path of python.exe with -Python" }
+    if (-not (Test-Supported $Found)) {
+        Fail ("$Python is Python $Found; this bundle supports Python 3.11 to 3.14 " +
+              "(its PyYAML package exists only for those). `"py -0p`" lists the installed Pythons and their paths.")
+    }
 } else {
-    Fail "Python not found; Python 3.11 to 3.14 is required (use -Python C:\path\to\python.exe)"
+    $PythonCommand = $null
+    $Tried = @()
+    foreach ($candidate in @(@("python"), @("py", "-3"), @("py", "-3.14"), @("py", "-3.13"), @("py", "-3.12"), @("py", "-3.11"))) {
+        $version = Get-PythonVersion $candidate
+        $Tried += "  $($candidate -join ' '): " + $(if ($version) { "Python $version" } else { "does not run" })
+        if ($version -and (Test-Supported $version)) { $PythonCommand = $candidate; break }
+    }
+    if (-not $PythonCommand) {
+        Fail ("no Python 3.11 to 3.14 found; tried:`n" + ($Tried -join "`n") +
+              "`nGive one with -Python, for example: install-windows.cmd -Python C:\Python313\python.exe")
+    }
 }
 $PythonProgram = $PythonCommand[0]
 $PythonArguments = @($PythonCommand | Select-Object -Skip 1)
+Write-Host "Python: $($PythonCommand -join ' ')"
 
-$Found = (& $PythonProgram @PythonArguments -c "import sys; print('%d.%d' % sys.version_info[:2])") | Select-Object -Last 1
-& $PythonProgram @PythonArguments -c "import sys; sys.exit(not ((3, 11) <= sys.version_info[:2] <= (3, 14)))"
-if ($LASTEXITCODE -ne 0) {
-    Fail ("$($PythonCommand -join ' ') is Python $Found; this bundle supports Python 3.11 to 3.14 " +
-          "(its PyYAML package exists only for those). Choose an installed one with -Python, for example:`n" +
-          "  install-windows.cmd -Test -Python C:\Python314\python.exe`n" +
-          "`"py -0p`" lists the installed Pythons and their paths.")
+if (Test-Path $Target) {
+    # Only an earlier installation of this script is replaced.
+    $Earlier = (Test-Path (Join-Path $Target ".venv\pyvenv.cfg")) -and
+               (Test-Path (Join-Path $Target "pyproject.toml")) -and
+               (Select-String -Path (Join-Path $Target "pyproject.toml") -Pattern '^name = "sirr"' -Quiet)
+    if (-not $Earlier) { Fail "$Target exists and is not an earlier installation of this script; choose another directory with -Target" }
+    Write-Host "Removing the earlier installation in $Target"
+    try {
+        Remove-Item -Path $Target -Recurse -Force
+    } catch {
+        Fail ("could not remove $Target ($($_.Exception.Message)). Close what runs from it " +
+              "(a terminal with its environment active running Python, VS Code, sirr) and try again.")
+    }
 }
-if (Test-Path $Target) { Fail "$Target already exists; choose another directory with -Target" }
 
 Write-Host "Installing into $Target"
 New-Item -ItemType Directory -Path $Target | Out-Null
@@ -104,8 +141,11 @@ if ($Test) {
     Write-Host "Running the tests..."
     Push-Location $Target
     $env:PATH = "$Scripts;$env:PATH"
-    & $VenvPython -m pytest -q -p no:cacheprovider
+    # As continuous integration runs it: the timing tests alone, after the others.
+    & $VenvPython -m pytest -n auto -m "not performance"
     $Result = $LASTEXITCODE
+    & $VenvPython -m pytest -m performance
+    if ($LASTEXITCODE -ne 0) { $Result = $LASTEXITCODE }
     Pop-Location
     if ($Result -ne 0) { Fail "tests failed" }
 }

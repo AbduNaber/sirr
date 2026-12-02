@@ -57,6 +57,11 @@ class RunningRun:
     # The run's NO DATA timeout in seconds (no_data_timeout_seconds), so that a
     # live view says NO DATA as the terminal does; None in the files of 0.25 and before.
     no_data_timeout: float | None = None
+    # The pid of the process that started this one, so that a process that spawned
+    # ``python -m sirr run`` knows its run when the pid it got is not the run's: on Windows a
+    # virtual environment's python.exe is a launcher that starts the interpreter as its
+    # child. None in the files of 1.0.4 and before, and when the pid was given.
+    parent: int | None = None
 
     @property
     def origin(self) -> str:
@@ -67,7 +72,7 @@ class RunningRun:
         return datetime.fromisoformat(self.start)
 
 
-_OPTIONAL = frozenset({"no_data_timeout"})
+_OPTIONAL = frozenset({"no_data_timeout", "parent"})
 
 
 def running_folder(data: DataFolder) -> Path:
@@ -96,7 +101,8 @@ def register(data: DataFolder, run: RunSpec, pid: int | None = None,
         run.rules_file.name if run.rules_file is not None else None,
         {"file": run.saved[0], "line": run.saved[1]} if run.saved else None,
         (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"), run.command,
-        run.settings.no_data_timeout_seconds if math.isfinite(run.settings.no_data_timeout_seconds) else None)
+        run.settings.no_data_timeout_seconds if math.isfinite(run.settings.no_data_timeout_seconds) else None,
+        os.getppid() if pid is None else None)
     path = running_path(data, run.name)
     # Atomically: ``sirr status`` and the report server (every second) never read half of it.
     _write_atomically(path, asdict(record))

@@ -259,10 +259,14 @@ def _listening(data: DataFolder, names: list[str]) -> str | None:
     return None
 
 
-def _running_pid(data: DataFolder, name: str) -> int | None:
+def _run_of(data: DataFolder, name: str, spawned: int) -> int | None:
+    """The pid of the run ``name`` when the process ``spawned`` started it: the running file's
+    process is ``spawned``, or (a Windows virtual environment's python.exe is a launcher that
+    starts the interpreter as its child) its parent is."""
     from sirr.run.running import read_running
 
-    return next((run.pid for run in read_running(data) if run.name == name), None)
+    run = next((run for run in read_running(data) if run.name == name), None)
+    return run.pid if run is not None and spawned in (run.pid, run.parent) else None
 
 
 def start_run(data: DataFolder, body: dict[str, Any]) -> dict[str, Any]:
@@ -284,8 +288,10 @@ def start_run(data: DataFolder, body: dict[str, Any]) -> dict[str, Any]:
     process = spawn(data, ["run", *words], log)
     deadline = time.monotonic() + START_WAIT_SECONDS
     while time.monotonic() < deadline:
-        if all(_running_pid(data, name) == process.pid for name in names):
-            answer = {"command": command_line(["run", *words]), "runs": names, "pid": process.pid,
+        pids = [_run_of(data, name, process.pid) for name in names]
+        if None not in pids:
+            # The run's own pid (that of its running files, which other answers name), not a launcher's.
+            answer = {"command": command_line(["run", *words]), "runs": names, "pid": pids[0],
                       "log": str(log)}
             checks = _check_lines(log)
             return {**answer, "lines": checks} if checks else answer

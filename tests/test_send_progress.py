@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from conftest import subprocess_env, wait_for, wait_until
+from conftest import send_status_file, subprocess_env, wait_for, wait_until
 from sirr.protocols.library import DataFolder
 from sirr.report import control
 from sirr.report.server import ReportServer
@@ -190,7 +190,7 @@ def _start_send(*words: str) -> subprocess.Popen[bytes]:
 def test_sirr_send_writes_its_file_and_removes_it_at_the_end(data_folder: Path, receiver: socket.socket) -> None:
     DataFolder(data_folder).ensure()
     process = _start_send("demo", "--port", str(_port(receiver)), "--count", "30", "--rate", "20")
-    path = status_path(data_folder, process.pid)
+    path = send_status_file(data_folder, process.pid)
     try:
         seen: dict[str, Any] = {}
         assert wait_until(lambda: seen.update(_live_state(path)) or seen.get("sent", 0) >= 5, timeout=60)
@@ -210,7 +210,7 @@ def test_sirr_send_writes_its_file_and_removes_it_at_the_end(data_folder: Path, 
 def test_a_terminated_send_ends_as_ctrl_c_does(data_folder: Path, receiver: socket.socket) -> None:
     DataFolder(data_folder).ensure()
     process = _start_send("demo", "--port", str(_port(receiver)), "--rate", "50")
-    path = status_path(data_folder, process.pid)
+    path = send_status_file(data_folder, process.pid)
     try:
         assert wait_until(lambda: _live_state(path).get("sent", 0) >= 3, timeout=60)
         process.send_signal(signal.SIGTERM)
@@ -228,7 +228,7 @@ def test_a_saved_send_reports_each_line(data_folder: Path, receiver: socket.sock
     add_line(data, "bench", "send", ["demo", "--port", port, "--count", "2", "--rate", "100"])
     add_line(data, "bench", "send", ["demo", "--port", port, "--count", "40", "--rate", "20"])
     process = _start_send("--saved", "bench")
-    path = status_path(data_folder, process.pid)
+    path = send_status_file(data_folder, process.pid)
 
     seen: dict[str, Any] = {}
 
@@ -370,16 +370,18 @@ def test_api_sends_carries_the_progress_and_lists_a_terminals_send(
         assert {"rate", "last", "started", "ended", "exit"} <= set(send)
 
         terminal = _start_send("demo", "--port", str(port), "--rate", "20")
+        # The send's own pid: in a Windows virtual environment terminal.pid is a launcher's.
+        terminal_pid = int(send_status_file(prepared.root, terminal.pid).stem)
         sends = wait_for(lambda: _get(report, "sends")["sends"],
-                         lambda found: any(s["pid"] == terminal.pid for s in found), 60)
+                         lambda found: any(s["pid"] == terminal_pid for s in found), 60)
         assert sends is not None, _get(report, "sends")
-        assert [s["pid"] for s in sends] == [started["pid"], terminal.pid]  # the server's first, no duplicate
+        assert [s["pid"] for s in sends] == [started["pid"], terminal_pid]  # the server's first, no duplicate
         other = sends[1]
         assert other["started_here"] is False and other["command"] == f"sirr send demo --port {port} --rate 20"
         assert other["count"] is None and other["left"] is None and "log" not in other
 
         # A terminal's send is ended by its pid as well; its file goes and so does its line.
-        assert _post(report, "send-stop", {"pid": terminal.pid})["message"] == "asked the send to end"
+        assert _post(report, "send-stop", {"pid": terminal_pid})["message"] == "asked the send to end"
         terminal.communicate(timeout=60)
         assert wait_until(lambda: [s["pid"] for s in _get(report, "sends")["sends"]] == [started["pid"]], timeout=60)
         _post(report, "send-stop", {"pid": started["pid"]})

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.5
+
+- **Windows, SIRR from source in a virtual environment:** a run started through the report
+  server (Monitor's Start, VS Code, `/api/start`) waited 30 s and said it did not listen,
+  although it ran. There `python.exe` is a launcher that starts the interpreter as its child,
+  and the server waited for a running file with the launcher's pid. A running file now also
+  names its parent process, and the start answers with the run's own pid. The Windows package
+  was not affected.
+- **Offline bundle, Windows:** `install-windows.cmd` takes the first of `python`, `py -3` and
+  `py -3.14` to `py -3.11` that runs and is Python 3.11 to 3.14 (before, `py -3` was taken
+  even when it was not one of those). An earlier installation of the script in the target
+  folder is removed and installed again; any other existing folder is still refused. `-Test`
+  runs the tests as continuous integration does (the timing tests alone, after the others).
+- **`check-windows.cmd`** (next to the GitLab bundle): checks the files, installs the Windows
+  package, the extension and the offline bundle, runs the full test suite and writes a report.
+- **Tests:** the tests that start `sirr send` find its status file through a launcher too;
+  continuous integration runs the Windows tests in a virtual environment.
+
 ## 1.0.4
 
 - **Several live tabs on a slow machine:** each look held the session's lock alone until its

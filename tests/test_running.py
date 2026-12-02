@@ -47,6 +47,8 @@ class TestRegistry:
         assert record["command"] == "sirr run demo --port 5005" and record["start"].endswith("+00:00")
         # The run's NO DATA timeout, for the bar of a live tab.
         assert record["no_data_timeout"] == run.settings.no_data_timeout_seconds
+        # Its parent: a launcher (a Windows virtual environment's python.exe) knows its run by it.
+        assert record["parent"] == os.getppid()
         (found,) = read_running(prepared)
         assert found.name == "demo@5005" and found.origin == "ad hoc"
         assert found.no_data_timeout == run.settings.no_data_timeout_seconds

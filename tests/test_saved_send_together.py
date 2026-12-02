@@ -17,12 +17,12 @@ from typing import Any
 
 import pytest
 
-from conftest import subprocess_env, wait_for, wait_until
+from conftest import send_status_file, subprocess_env, wait_for, wait_until
 from sirr.cli import EXIT_CONFIG_ERROR, EXIT_OK, main
 from sirr.protocols.library import DataFolder
 from sirr.report.server import ReportServer
 from sirr.run.saved import add_line
-from sirr.send.progress import SENDING_DIRECTORY, status_path
+from sirr.send.progress import SENDING_DIRECTORY
 
 # A host that fails at once on every platform, without a name lookup: a broadcast without
 # SO_BROADCAST is refused by sendto (EACCES; WSAEACCES on Windows).
@@ -133,7 +133,7 @@ def test_a_line_without_a_count_sends_on_until_ctrl_c_ends_all(
     add_line(prepared, "bench", "send", ["demo", "--port", str(two.port), "--rate", "50"])
     add_line(prepared, "bench", "send", ["demo", "--port", str(three.port), "--rate", "20"])
     process = _start("--saved", "bench")
-    path = status_path(prepared.root, process.pid)
+    path = send_status_file(prepared.root, process.pid)
     try:
         # Line 1 ends with its count; lines 2 and 3 go on, so the send goes on.
         state = _state_when(path, lambda lines: [line["state"] for line in lines] == ["ended", "sending", "sending"]
@@ -179,7 +179,7 @@ def test_the_status_file_has_each_line_and_the_sums(prepared: DataFolder, receiv
     add_line(prepared, "bench", "send", ["demo", "--port", str(one.port), "--count", "400", "--rate", "40"])
     add_line(prepared, "bench", "send", ["demo", "--port", str(two.port), "--count", "200", "--rate", "20"])
     process = _start("--saved", "bench")
-    path = status_path(prepared.root, process.pid)
+    path = send_status_file(prepared.root, process.pid)
 
     def at_their_rates(lines: list[dict[str, Any]]) -> bool:
         # The rate is that of the last 2 s: both lines have sent for more than that. A busy

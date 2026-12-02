@@ -301,6 +301,31 @@ def wait_until(condition: Callable[[], bool], timeout: float = 30.0) -> bool:
     return condition()
 
 
+def send_status_file(root: Path, pid: int, timeout: float = 60.0) -> Path:
+    """The status file (``.sending/<pid>.json``) of the send started as process ``pid``: its
+    own, or, when ``pid`` is a launcher (on Windows a virtual environment's python.exe starts
+    the interpreter as its child), the child's, whose file names ``pid`` as its parent. Waits
+    until one is there; after ``timeout``, the process's own path (missing)."""
+    from sirr.send.progress import read_status, sending_folder, status_path
+
+    own = status_path(root, pid)
+    found: list[Path] = []
+
+    def there() -> bool:
+        if own.exists():
+            found.append(own)
+            return True
+        for path in sending_folder(root).glob("*.json"):
+            state = read_status(path)
+            if state is not None and state.get("parent") == pid:
+                found.append(path)
+                return True
+        return False
+
+    wait_until(there, timeout)
+    return found[0] if found else own
+
+
 def read_text_now(path: Path) -> str | None:
     """The text of a file another process or thread may be writing or replacing: None while
     it cannot be read (missing; on Windows, refused for a moment while it is replaced)."""

@@ -82,8 +82,15 @@ jobs:
           if ((Get-FileHash ksc.zip -Algorithm SHA256).Hash -ne "FF89389D9DC9E770D78A24AF328763CB1F8E7B31CE7766C9EDF10669A060F2A2") { throw "checksum mismatch" }
           Expand-Archive ksc.zip -DestinationPath "$env:RUNNER_TEMP"
           "$env:RUNNER_TEMP\kaitai-struct-compiler-0.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-      - name: Install
-        run: pip install -e ".[dev]"
+      # In a virtual environment, as people install it from source: there python.exe is a
+      # launcher that starts the interpreter as its child, so a process's pid is not its
+      # interpreter's.
+      - name: Install, in a virtual environment
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python.exe -m pip install -e ".[dev]"
+          "$PWD\.venv\Scripts" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Self-test
         run: sirr --self-test
       - name: Tests

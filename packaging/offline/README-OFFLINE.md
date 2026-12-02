@@ -48,7 +48,7 @@ Extract the archive (Explorer: *Extract All*), then in the extracted folder run,
 install-windows.cmd -Test
 ```
 
-This installs into `%USERPROFILE%\sirr` (choose another directory with `-Target D:\sirr`; it must not exist yet) and runs the test suite. Start the monitor in Command Prompt:
+This installs into `%USERPROFILE%\sirr` (choose another directory with `-Target D:\sirr`; an earlier installation of this script there is removed first, any other existing folder is refused) and runs the test suite. Start the monitor in Command Prompt:
 
 ```bat
 "%USERPROFILE%\sirr\.venv\Scripts\activate.bat"
