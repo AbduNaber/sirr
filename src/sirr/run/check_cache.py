@@ -141,7 +141,8 @@ def keep(folder: Path, key: str, result: CheckResult) -> bool:
     try:
         folder.mkdir(parents=True, exist_ok=True)
         temporary.write_text(json.dumps(record, indent=1), encoding="utf-8")
-        winfiles.replace(temporary, path)  # Windows: another sirr run may be reading it
+        # Windows: another sirr run may be reading it, or a virus scanner the new file.
+        winfiles.replace(temporary, path, winfiles.WRITE_ATTEMPTS)
     except OSError:
         try:
             temporary.unlink(missing_ok=True)

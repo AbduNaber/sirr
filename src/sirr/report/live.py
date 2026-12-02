@@ -414,6 +414,9 @@ class LiveSession:
         self._generation = 0  # one more each time everything is read again
         self._snapshots = 0
         self._followers: OrderedDict[tuple[Any, ...], _Follower] = OrderedDict()
+        # Refreshes begun so far. A request notes it before it takes the lock: a refresh
+        # numbered above that began after the request came and read everything written before it.
+        self._refreshes_begun = 0
         self._clear()
 
     def _files(self) -> list[GrowingFile]:
@@ -424,6 +427,7 @@ class LiveSession:
         """Forget everything read: the next refresh reads the session from its start."""
         self._bytes_before_reset += sum(file.bytes_read for file in self._files())
         self._generation += 1
+        self._fresh_from = 0  # the refresh whose reading is kept (its number); 0: none
         self._info: dict[str, Any] | None = None
         self._parts: list[_Part] = []
         self._starts: list[int] = []
@@ -739,15 +743,25 @@ class LiveSession:
 
     @contextmanager
     def _look(self) -> Iterator[SessionReader]:
-        """Read what is new, then a reader of what is kept; the lock is held meanwhile."""
+        """Read what is new, then a reader of what is kept; the lock is held meanwhile.
+
+        Requests that waited for the lock while another read what is new take what a refresh
+        read that began after they came, instead of each reading again in turn: with several
+        tabs and a slow file system (Windows), a refresh of L ms let N tabs look at most
+        1000 / L / N times a second."""
+        asked = self._refreshes_begun  # before the lock: refreshes that began before this request
         with self._lock:
             self.last_used = time.monotonic()
             try:
-                try:
-                    self._refresh()
-                except GrowingFile.Restarted:
-                    self._clear()
-                    self._refresh()
+                if self._fresh_from <= asked:
+                    self._refreshes_begun += 1
+                    number = self._refreshes_begun
+                    try:
+                        self._refresh()
+                    except GrowingFile.Restarted:
+                        self._clear()
+                        self._refresh()
+                    self._fresh_from = number
             except LiveSessionGone:
                 raise
             except (GrowingFile.Restarted, OSError) as exc:
@@ -762,7 +776,11 @@ class LiveSession:
                 KnownPart(part.number, part.data_file, part.index.count, part.tail,
                           self._anomaly_of(part), part.kept_from) for part in self._parts],
                 self._events, self._decoder)
-            yield reader
+            reader.keep_files_open()  # closed with the lock: a removal for the disk limit waits no longer
+            try:
+                yield reader
+            finally:
+                reader.close_files()
             self._decoder = reader.loaded_decoder or self._decoder
 
     @staticmethod

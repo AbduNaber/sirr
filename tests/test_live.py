@@ -1514,6 +1514,84 @@ def test_tabs_ask_together_while_it_is_recorded(data_folder: Path, demo_decoder:
     assert writing.writer.stop(timeout=60)
 
 
+def test_looks_that_wait_for_a_refresh_take_the_next_one_together(data_folder: Path, demo_decoder: KaitaiDecoder,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """While one look reads what is new (slow on Windows), the looks that come wait for the
+    lock; the first of them reads again (what came after the first began), the others take that
+    one: 9 looks, 2 refreshes. Before, each read again in turn. A look that comes later reads
+    again: it sees what was written before it."""
+    writing = _Writing(data_folder, demo_decoder)
+    writing.send(5)
+    assert wait_until(writing.settled, 60)
+    live = LiveSession(writing.session)
+    refresh = LiveSession._refresh
+    refreshes: list[int] = []
+    begun, go = threading.Event(), threading.Event()
+
+    def counted(self: LiveSession) -> None:
+        refreshes.append(1)
+        if len(refreshes) == 1:
+            begun.set()
+            assert go.wait(30)
+        refresh(self)
+
+    monkeypatch.setattr(LiveSession, "_refresh", counted)
+    counts: list[int] = []
+    first = threading.Thread(target=lambda: counts.append(live.session(None)["count"]))
+    first.start()
+    assert begun.wait(30)
+    writing.send(5)  # written while the first refresh runs: the next one reads it
+    assert wait_until(writing.settled, 60)
+    waiting = [threading.Thread(target=lambda: counts.append(live.session(None)["count"])) for _ in range(8)]
+    for thread in waiting:
+        thread.start()
+    time.sleep(0.3)  # they wait for the lock
+    go.set()
+    for thread in [first, *waiting]:
+        thread.join(30)
+    assert len(refreshes) == 2
+    assert sorted(counts)[1:] == [10] * 8
+    assert live.session(None)["count"] == 10 and len(refreshes) == 3
+    _assert_same(live, writing.session, "after the looks")
+    assert writing.writer.stop(timeout=60)
+
+
+def test_a_look_reads_its_entries_and_frames_from_files_kept_open(data_folder: Path,
+                                                                  demo_decoder: KaitaiDecoder) -> None:
+    """A live look keeps the index and data files it reads open until it ends (one open for each
+    file instead of one for each message: slow on Windows). What it reads is what a reader that
+    opens the files each time reads, also of a file that grew while it was open; nothing stays
+    open after it."""
+    writing = _Writing(data_folder, demo_decoder)
+    writing.send(20)
+    assert wait_until(writing.settled, 60)
+    kept = SessionReader(writing.session)
+    kept.keep_files_open()
+    opened = SessionReader(writing.session)
+    count = len(kept)
+    numbers = range(count)
+    assert [kept.frame(n) for n in numbers] == [opened.frame(n) for n in numbers]
+    assert [kept.header(n) for n in numbers] == [opened.header(n) for n in numbers]
+    assert [kept.previous_decoded(n) for n in numbers] == [opened.previous_decoded(n) for n in numbers]
+    files = list(kept._kept.values())  # noqa: SLF001
+    assert files and len(files) <= 2 * kept.parts
+    writing.send(20)  # the open files grow
+    assert wait_until(writing.settled, 60)
+    grown = SessionReader(writing.session)
+    assert [kept.frame(n) for n in numbers] == [grown.frame(n) for n in numbers]
+    kept.close_files()
+    assert all(file.closed for file in files)
+    assert kept.frame(count - 1) == grown.frame(count - 1)  # opened again for each read
+
+    live = LiveSession(writing.session)
+    assert live.message(len(grown) - 1) == queries.message(grown, len(grown) - 1)
+    with live._look() as reader:  # noqa: SLF001
+        reader.frame(len(grown) - 1)
+        files = list(reader._kept.values())  # noqa: SLF001
+    assert files and all(file.closed for file in files)
+    assert writing.writer.stop(timeout=60)
+
+
 # One request for each look, kept connections --------------------------------------------
 
 

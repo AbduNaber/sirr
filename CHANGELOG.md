@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1
+
+- **Several live tabs on Windows:** each look of a live session read what was new under the
+  session's lock, one after the other. On Windows a reading can take 10 to 100 ms (an on-access
+  virus scanner after many files were written), so 9 tabs got about 1 to 8 updates a second
+  each instead of about 11. Looks that wait while another one reads now share a reading that
+  began after they asked: they see the same messages, and 9 tabs update as often as one. A
+  look also keeps the index and data files it reads open until it ends (4 opens instead of
+  about 12; on Windows an open costs far more than a read).
+- **A file written once and put in place on Windows** (a run's running file, the kept result of
+  the check before start, a saved run or send) waits up to about 2 s while a virus scanner holds
+  the new file (it waited 0.1 s): a run could fail to start, and the check of a port ran again
+  at the next start.
+
 ## 1.0.0
 
 The first public release, under the GNU General Public License, version 3 or later (see `LICENSE` and `THIRD-PARTY-NOTICES.md`).

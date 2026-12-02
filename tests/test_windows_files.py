@@ -160,6 +160,14 @@ class TestHelpers:
 
 
 class TestRunningFiles:
+    def test_register_waits_for_a_virus_scanner(self, windows: None, refuse: Refusals,
+                                                 prepared: DataFolder) -> None:
+        # A run that could not put its running file in place would not start.
+        run = make_run(prepared, "demo", 5005)
+        refuse.patch(os, "replace", "demo@5005.json", winfiles.WRITE_ATTEMPTS - 1, argument=1)
+        path = register(prepared, run)
+        assert [r.name for r in read_running(prepared)] == ["demo@5005"] and path.exists()
+
     def test_register_replaces_atomically_while_a_reader_holds_the_file(
             self, windows: None, refuse: Refusals, prepared: DataFolder) -> None:
         run = make_run(prepared, "demo", 5005)
@@ -278,6 +286,15 @@ class TestCheckCache:
         refuse.patch(Path, "read_text", f"{key}.json", 2)
         assert read_kept(folder, key, 2) == CheckResult(None, ("again",), (1, 2))  # not a miss
         assert refuse.refused == 4
+
+    def test_a_new_result_is_kept_while_a_virus_scanner_holds_it(
+            self, windows: None, refuse: Refusals, tmp_path: Path) -> None:
+        # A scanner opens a file just written and keeps it a while: more than the 5 tries of a
+        # reader. Before, the result was not kept and the next start checked the port again.
+        folder, key = tmp_path / "checks", "d" * 64
+        refuse.patch(os, "replace", f"{key}.json", winfiles.WRITE_ATTEMPTS - 1, argument=1)
+        assert keep(folder, key, CheckResult(None, (), (1, 2)))
+        assert read_kept(folder, key, 2) == CheckResult(None, (), (1, 2))
 
 
 # session.json (report server: sessions list, live views, unmatched counter) ---------------

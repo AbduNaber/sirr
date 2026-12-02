@@ -27,6 +27,10 @@ WINDOWS = sys.platform == "win32"
 ATTEMPTS = 5  # a reader that polls, or a writer that a reader holds up: about 0.1 s in all
 PAUSE_SECONDS = 0.01
 MOVE_ATTEMPTS = 10  # a folder moved to the trash on a user's request: about 0.5 s in all
+# A file written once and put in place (a running file, a kept check result, a saved file): a
+# virus scanner opens a file just written to scan it, and while it scans, the file cannot take
+# another's place. About 2 s in all; a usual replace is done at the first try.
+WRITE_ATTEMPTS = 20
 
 T = TypeVar("T")
 
@@ -64,13 +68,15 @@ def read_bytes(path: Path, attempts: int = ATTEMPTS) -> bytes:
     return retry(path.read_bytes, attempts)
 
 
-def write_atomically(path: Path, text: str, temporary: Path, encoding: str = "utf-8") -> None:
+def write_atomically(path: Path, text: str, temporary: Path, encoding: str = "utf-8",
+                     attempts: int = WRITE_ATTEMPTS) -> None:
     """Write ``text`` to ``temporary``, then replace ``path`` with it: a reader sees the old
     or the new file, never a part. The replace is tried again while a reader holds ``path``
-    open (Windows); a temporary file that could not take ``path``'s place is removed."""
+    open or a virus scanner the new file (Windows); a temporary file that could not take
+    ``path``'s place is removed."""
     temporary.write_text(text, encoding=encoding)
     try:
-        replace(temporary, path)
+        replace(temporary, path, attempts)
     except BaseException:
         try:
             temporary.unlink(missing_ok=True)

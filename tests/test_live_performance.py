@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import statistics
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -194,6 +195,41 @@ def test_nine_live_tabs_look_as_often_as_one(tabs: dict[int, TabsResult]) -> Non
     share = TAB_SHARE if cores >= TAB_CORES else SMALL_TAB_SHARE
     assert nine.looks_per_tab >= share * one.looks_per_tab, \
         f"looks/s of each tab: 1 tab {one.looks_per_tab:.1f}, 9 tabs {nine.looks_per_tab:.1f} ({cores} cores)"
+
+
+# A file system on which each call takes this long (Windows with an on-access scanner after many
+# files were written: a look's refresh took 10 to 100 ms in CI, the server waiting, not working).
+# A look that waits now takes at most two refreshes (the one under way, then the one after it):
+# 40 ms of the 80 ms between looks, room left for a slow machine (at 30 ms an Ubuntu runner fell
+# just short). The look before the change could not pass: 1000 / 20 / 9 = 5.6 a second.
+SLOW_REFRESH_SECONDS = 0.02
+
+
+def test_nine_live_tabs_look_as_often_as_one_on_a_slow_file_system(tmp_path: Path,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each look reads what is new under the session's lock. Before, every tab's look read it
+    again, one after the other: with a refresh of 20 ms, 9 tabs could look at most 1000 / 20 / 9 =
+    5.6 times a second each (3.6 measured, 1 tab 11.5), and on a Windows runner 1.1 (1 tab: 8.3). Looks that wait while
+    another one reads now take what that one read when it began after they asked."""
+    from sirr.report import live as live_module
+
+    refresh = live_module.LiveSession._refresh
+
+    def slow(self: live_module.LiveSession) -> None:
+        time.sleep(SLOW_REFRESH_SECONDS)
+        refresh(self)
+
+    monkeypatch.setattr(live_module.LiveSession, "_refresh", slow)
+    with Bench(tmp_path, separate_process=False) as bench:
+        recording = bench.recording("slow@5009")
+        try:
+            recording.fill(2000)
+            one, nine = (measure_tabs(bench, recording, count, TAB_SECONDS) for count in (1, 9))
+        finally:
+            recording.stop()
+    assert one.failures == 0 and nine.failures == 0, (one.errors, nine.errors)
+    assert nine.looks_per_tab >= TAB_SHARE * one.looks_per_tab, \
+        f"looks/s of each tab: 1 tab {one.looks_per_tab:.1f}, 9 tabs {nine.looks_per_tab:.1f}"
 
 
 def test_a_look_of_nine_tabs_costs_the_server_what_one_costs(tabs: dict[int, TabsResult]) -> None:

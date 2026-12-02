@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Several live session tabs on Windows update as often as one (the server shares a reading
+  of the session between the tabs that wait for it).
+
 ## 1.0.0
 
 - The first public release, under the GNU General Public License, version 3 or later. Copied command lines are quoted for

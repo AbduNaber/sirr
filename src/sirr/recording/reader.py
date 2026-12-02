@@ -15,10 +15,11 @@ import json
 import os
 import struct
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from sirr import winfiles
 from sirr.core import DecodeStatus, ProcessingResult, process_packet
@@ -150,6 +151,35 @@ class SessionReader:
         self._count = total
         self._decoder: KaitaiDecoder | None = None
         self._parser_hash: str | None = None
+        self._kept: dict[Path, BinaryIO] | None = None  # files kept open (keep_files_open)
+
+    def keep_files_open(self) -> None:
+        """Keep the index and data files that are read open until ``close_files``, instead of
+        opening a file for each message: on Windows each open costs much more than a read
+        (a live look reads a few dozen entries and frames, under the LiveSession's lock)."""
+        if self._kept is None:
+            self._kept = {}
+
+    def close_files(self) -> None:
+        kept, self._kept = self._kept, None
+        for file in (kept or {}).values():
+            try:
+                file.close()
+            except OSError:
+                pass
+
+    @contextmanager
+    def _opened(self, path: Path) -> Iterator[BinaryIO]:
+        """``path`` opened for reading: one kept open (``keep_files_open``), or a new one closed after."""
+        if self._kept is None:
+            with path.open("rb") as file:
+                yield file
+            return
+        file = self._kept.get(path)
+        if file is None:
+            # Unbuffered: a file that grows is read as it is now, never from an older buffer.
+            file = self._kept[path] = path.open("rb", buffering=0)
+        yield file
 
     @property
     def ended(self) -> bool:
@@ -164,7 +194,7 @@ class SessionReader:
         if position >= part.indexed:
             return part.tail[position - part.indexed]
         try:
-            with index_path(part.data_file).open("rb") as file:
+            with self._opened(index_path(part.data_file)) as file:
                 file.seek(HEADER_SIZE + position * RECORD_SIZE)
                 return IndexEntry.unpack(file.read(RECORD_SIZE))
         except (OSError, struct.error) as exc:  # removed for the disk limit meanwhile
@@ -189,7 +219,7 @@ class SessionReader:
                     return start + position
                 position -= 1
             try:
-                with index_path(part.data_file).open("rb") as file:
+                with self._opened(index_path(part.data_file)) as file:
                     while position >= low_position:
                         low = max(low_position, position + 1 - _CHUNK_RECORDS)
                         file.seek(HEADER_SIZE + low * RECORD_SIZE)
@@ -238,7 +268,7 @@ class SessionReader:
         entry = self.entry(number)
         part, _ = self._locate(number)
         try:
-            with part.data_file.open("rb") as file:
+            with self._opened(part.data_file) as file:
                 return read_frame(file, entry.offset)
         except (OSError, ValueError) as exc:
             raise RecordUnavailable(f"message {number}: {exc}") from exc
@@ -248,7 +278,7 @@ class SessionReader:
         entry = self.entry(number)
         part, _ = self._locate(number)
         try:
-            with part.data_file.open("rb") as file:
+            with self._opened(part.data_file) as file:
                 file.seek(entry.offset)
                 found = FrameHeader.unpack(file.read(FRAME_SIZE))
         except OSError as exc:
