@@ -1556,6 +1556,70 @@ def test_looks_that_wait_for_a_refresh_take_the_next_one_together(data_folder: P
     assert writing.writer.stop(timeout=60)
 
 
+def test_looks_read_together_and_a_refresh_waits_for_them(data_folder: Path, demo_decoder: KaitaiDecoder,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """The looks that waited for the same refresh answer together: the lock is shared while
+    they read (slow on a slow machine or file system). Before, each held it alone to the end
+    of its answer, so 9 tabs looked one after the other. A look that comes while they read
+    needs a refresh, which changes what is kept: it waits until they have ended."""
+    from sirr.report import live as live_module
+
+    writing = _Writing(data_folder, demo_decoder)
+    writing.send(5)
+    assert wait_until(writing.settled, 60)
+    live = LiveSession(writing.session)
+    assert live.session(None)["count"] == 5
+    refresh, summary = LiveSession._refresh, live_module.queries.session_summary
+    begun, go, hold = threading.Event(), threading.Event(), threading.Event()
+    together = threading.Barrier(3, timeout=30)  # one after the other, it is never reached
+    reading: list[str] = []
+
+    def held(self: LiveSession) -> None:
+        if not begun.is_set():
+            begun.set()
+            assert go.wait(30)
+        refresh(self)
+
+    def slow(reader: Any, root: Any, **options: Any) -> Any:
+        if threading.current_thread().name.startswith("look"):
+            together.wait()
+            reading.append(threading.current_thread().name)
+            assert hold.wait(30)
+        return summary(reader, root, **options)
+
+    monkeypatch.setattr(LiveSession, "_refresh", held)
+    monkeypatch.setattr(live_module.queries, "session_summary", slow)
+    counts: list[int] = []
+
+    def look() -> None:
+        counts.append(live.session(None)["count"])
+
+    # A refresh under way (of another request): the three looks that come meanwhile need the
+    # one after it, made by one of them; then they read together.
+    refreshing = threading.Thread(target=lambda: live.session(None))
+    refreshing.start()
+    assert begun.wait(30)
+    threads = [threading.Thread(target=look, name=f"look {n}") for n in range(3)]
+    for thread in threads:
+        thread.start()
+    time.sleep(0.3)  # they wait for the lock
+    go.set()
+    refreshing.join(30)
+    assert wait_until(lambda: len(reading) == 3 or together.broken, 30)
+    assert not together.broken and len(reading) == 3  # the three read at the same time
+    writing.send(5)
+    assert wait_until(writing.settled, 60)
+    later = threading.Thread(target=look)
+    later.start()  # it needs a refresh, which waits for the three
+    later.join(0.5)
+    assert later.is_alive() and counts == []
+    hold.set()
+    for thread in [*threads, later]:
+        thread.join(30)
+    assert sorted(counts) == [5, 5, 5, 10]
+    assert writing.writer.stop(timeout=60)
+
+
 def test_a_look_reads_its_entries_and_frames_from_files_kept_open(data_folder: Path,
                                                                   demo_decoder: KaitaiDecoder) -> None:
     """A live look keeps the index and data files it reads open until it ends (one open for each

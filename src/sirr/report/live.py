@@ -116,6 +116,49 @@ FOLLOWED_IDLE_SECONDS = 60.0
 FILE_COUNTS = 4096  # message counts of removed data files kept
 
 
+class _SharedLock:
+    """Many holders together (``shared``) or one alone (``alone``). One that waits to be alone
+    goes before those that come after it to share, so a refresh is never kept waiting by a
+    stream of looks. Not reentrant."""
+
+    def __init__(self) -> None:
+        self._condition = threading.Condition(threading.Lock())
+        self._sharing = 0
+        self._alone = False
+        self._waiting_alone = 0
+
+    @contextmanager
+    def shared(self) -> Iterator[None]:
+        with self._condition:
+            while self._alone or self._waiting_alone:
+                self._condition.wait()
+            self._sharing += 1
+        try:
+            yield
+        finally:
+            with self._condition:
+                self._sharing -= 1
+                if not self._sharing:
+                    self._condition.notify_all()
+
+    @contextmanager
+    def alone(self) -> Iterator[None]:
+        with self._condition:
+            self._waiting_alone += 1
+            try:
+                while self._alone or self._sharing:
+                    self._condition.wait()
+            finally:
+                self._waiting_alone -= 1
+            self._alone = True
+        try:
+            yield
+        finally:
+            with self._condition:
+                self._alone = False
+                self._condition.notify_all()
+
+
 class LiveSessionGone(Exception):
     """The session ended, or its folder is gone: ``SessionReader`` answers it now."""
 
@@ -397,14 +440,17 @@ class _Follower:
 
 
 class LiveSession:
-    """What the report server keeps of one session that is recorded now. Thread safe: one
-    lock for each LiveSession; a request about older messages reads the files without it."""
+    """What the report server keeps of one session that is recorded now. Thread safe: a
+    refresh (what is new) changes what is kept alone; the requests read it together, and
+    each request about older messages reads the files without the lock. What a request
+    changes (the followers, the snapshot count) has a small lock of its own."""
 
     def __init__(self, directory: Path) -> None:
         self.directory = directory
         self.last_used = time.monotonic()
         self.checked = 0.0  # when the report server last saw that the session is recorded (monotonic)
-        self._lock = threading.Lock()
+        self._lock = _SharedLock()
+        self._requests_lock = threading.Lock()  # what requests change while they share _lock
         self._old_lock = threading.Lock()
         self._old_changes: OrderedDict[int, ChangeFile] = OrderedDict()
         self._decoder: KaitaiDecoder | None = None
@@ -465,7 +511,7 @@ class LiveSession:
         removed for the disk limit; None when it is not known (a client then reads again)."""
         if before is None or now is None or before >= now or now - before > FILE_COUNTS:
             return None
-        with self._lock:
+        with self._lock.shared():
             counts = [self._file_counts.get(number) for number in range(before, now)]
         return None if None in counts else sum(counts)  # type: ignore[arg-type]
 
@@ -673,7 +719,8 @@ class LiveSession:
         file; when the oldest ones were removed since, ``at`` is in the client's numbers and
         the answer says ``removed`` (or ``reset``)."""
         with self._look():
-            snapshot = self._snapshot()
+            with self._requests_lock:
+                snapshot = self._snapshot()
             drops, decoder = self._drop_index, self._decoder
         now = snapshot.parts[0][0] if snapshot.parts else None
         if first is not None and first != now and at is not None:
@@ -699,7 +746,7 @@ class LiveSession:
 
     def followed_bytes(self) -> int:
         """All bytes the followers of ``fields``, ``changes`` and ``chart`` read (for tests)."""
-        with self._lock:
+        with self._lock.shared(), self._requests_lock:
             followers = list(self._followers.values())
         return sum(follower.bytes_read() for follower in followers)
 
@@ -711,7 +758,7 @@ class LiveSession:
     def _follow(self, key: tuple[Any, ...], make: Callable[[], Any], messages: bool = True,
                 anomalies: bool = False) -> tuple[_Follower, _Snapshot]:
         """The follower of ``key`` (made when there is none) and the snapshot of a refresh."""
-        with self._look():
+        with self._look(), self._requests_lock:
             now = time.monotonic()
             for old, kept in list(self._followers.items()):
                 if now - kept.last_used > FOLLOWED_IDLE_SECONDS:
@@ -738,50 +785,63 @@ class LiveSession:
     def bytes_read(self) -> int:
         """All bytes read so far from the index, anomaly, change and event files (for tests:
         a request reads only what is new)."""
-        with self._lock:
+        with self._lock.shared():
             return self._bytes_before_reset + sum(file.bytes_read for file in self._files())
 
     @contextmanager
     def _look(self) -> Iterator[SessionReader]:
-        """Read what is new, then a reader of what is kept; the lock is held meanwhile.
+        """A reader of what is kept, once a refresh that began after this request came has read
+        what is new; the lock is shared meanwhile.
 
-        Requests that waited for the lock while another read what is new take what a refresh
-        read that began after they came, instead of each reading again in turn: with several
-        tabs and a slow file system (Windows), a refresh of L ms let N tabs look at most
-        1000 / L / N times a second."""
+        A refresh changes what is kept, so it runs alone; the requests then read together.
+        Before, each request held the lock alone to the end of its answer: with several tabs
+        on a slow file system or a slow machine (Windows), their looks went one after the
+        other (9 tabs: about 1 look a second each, 1 tab: 8). Requests that come while a
+        refresh runs take the one after it together, instead of each reading again in turn
+        (a refresh of L ms let N tabs look at most 1000 / L / N times a second)."""
         asked = self._refreshes_begun  # before the lock: refreshes that began before this request
-        with self._lock:
-            self.last_used = time.monotonic()
-            try:
-                if self._fresh_from <= asked:
-                    self._refreshes_begun += 1
-                    number = self._refreshes_begun
+        while True:
+            with self._lock.shared():
+                if self._fresh_from > asked:
+                    self.last_used = time.monotonic()
+                    reader = SessionReader.known(self.directory, self._info, [
+                        KnownPart(part.number, part.data_file, part.index.count, part.tail,
+                                  self._anomaly_of(part), part.kept_from) for part in self._parts],
+                        self._events, self._decoder)
+                    reader.keep_files_open()  # closed with the lock: a removal for the disk limit waits no longer
                     try:
-                        self._refresh()
-                    except GrowingFile.Restarted:
-                        self._clear()
-                        self._refresh()
-                    self._fresh_from = number
-            except LiveSessionGone:
-                raise
-            except (GrowingFile.Restarted, OSError) as exc:
-                # Changed again while it was read, or a file that cannot be read now (on
-                # Windows, one that is being removed): this request is read from the files.
-                self._clear()
-                raise LiveSessionGone(str(exc)) from None
-            except Exception:
-                self._clear()  # a refresh cut in the middle: read everything again next time
-                raise
-            reader = SessionReader.known(self.directory, self._info, [
-                KnownPart(part.number, part.data_file, part.index.count, part.tail,
-                          self._anomaly_of(part), part.kept_from) for part in self._parts],
-                self._events, self._decoder)
-            reader.keep_files_open()  # closed with the lock: a removal for the disk limit waits no longer
+                        yield reader
+                    finally:
+                        reader.close_files()
+                    self._decoder = reader.loaded_decoder or self._decoder
+                    return
+            with self._lock.alone():
+                self.last_used = time.monotonic()
+                if self._fresh_from <= asked:  # else another request's refresh read it meanwhile
+                    self._refresh_now()
+
+    def _refresh_now(self) -> None:
+        """A refresh, numbered; called with the lock held alone. A refresh cut in the middle
+        reads everything again next time."""
+        self._refreshes_begun += 1
+        number = self._refreshes_begun
+        try:
             try:
-                yield reader
-            finally:
-                reader.close_files()
-            self._decoder = reader.loaded_decoder or self._decoder
+                self._refresh()
+            except GrowingFile.Restarted:
+                self._clear()
+                self._refresh()
+        except LiveSessionGone:
+            raise
+        except (GrowingFile.Restarted, OSError) as exc:
+            # Changed again while it was read, or a file that cannot be read now (on
+            # Windows, one that is being removed): this request is read from the files.
+            self._clear()
+            raise LiveSessionGone(str(exc)) from None
+        except Exception:
+            self._clear()
+            raise
+        self._fresh_from = number
 
     @staticmethod
     def _anomaly_of(part: _Part) -> Callable[[int], dict[str, Any] | None]:

@@ -35,10 +35,14 @@ sirr --self-test
 ## Running the tests
 
 ```sh
-pytest -n auto                # all tests, in parallel
-pytest -n auto -m "not slow"  # the quick run while working
-pytest -m "not browser"       # without the viewer in a headless browser
+pytest -n auto -m "not performance"                # every test except the timing tests, in parallel
+pytest -m performance                              # the timing tests, alone
+pytest -n auto -m "not slow and not performance"   # the quick run while working
+pytest -m "not browser"                            # without the viewer in a headless browser
 ```
+
+The first two lines are the full run, as continuous integration runs it. The timing
+tests measure speed against fixed budgets, so they run alone, after the others.
 
 The browser tests use Chrome, Edge, Brave or Chromium and are skipped when none
 is found. More about the test suite is in

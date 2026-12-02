@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Sequence
 
@@ -33,6 +34,8 @@ from sirr.cli.traffic import replay_main, send_main
 __all__ = ["EXIT_CONFIG_ERROR", "EXIT_OK", "EXIT_SHUTDOWN_INCOMPLETE", "EXIT_STARTUP_ERROR",
            "EXIT_USAGE", "PROG_NAME", "data_folder", "main"]
 
+# Paths in the data folder as this system writes them (protocols\\NAME\\NAME.ini on Windows).
+_SEP = os.sep
 OVERVIEW = f"""usage: {PROG_NAME} COMMAND [ARGUMENTS]
 
 SIRR: Send, Inspect, Record, Replay. Receive IPv4 unicast UDP datagrams,
@@ -58,7 +61,7 @@ commands:
   protocol update FILE    replace a protocol's schema with a changed .ksy or .hexpat
   protocol copy NAME NEW  copy a protocol (source, settings, rules files) under a new name
   protocol delete NAME    move a protocol, with its rules files, to the trash
-  protocol edit NAME      the settings NAME changes (protocols\\NAME\\NAME.ini)
+  protocol edit NAME      the settings NAME changes (protocols{_SEP}NAME{_SEP}NAME.ini)
   protocol list           the protocols, their parsers, rules files and recorded ports
   rules edit NAME         open NAME's rules file in your editor, checked at every save
   rules check NAME        check NAME's rules file against its schema (--table: as tables)
@@ -68,20 +71,20 @@ commands:
   replay NAME             send one of NAME's sessions again, to its port, with its timing
   report [NAME]           open the recordings in the browser (all of them without NAME)
   review NAME             the anomalies of one of NAME's sessions, in the terminal
-  export NAME             write one of NAME's sessions as JSONL or CSV into exports\\
-  session delete SESSION  move a session to the trash (.trash\\ of the data folder)
+  export NAME             write one of NAME's sessions as JSONL or CSV into exports{_SEP}
+  session delete SESSION  move a session to the trash (.trash{_SEP} of the data folder)
   session save --port N   New session, as s in the monitor, for a run that listens
                           anywhere: keep the sessions of port N and start new ones
   session reset --port N  as r: the same, after a question the ended sessions go to the trash
   open FOLDER             open exports, recordings or protocols in the file manager
   migrate [--dry-run]     move a data folder of 0.18 or before to this layout
 
-NAME is a protocol: its format and its rules (protocols\\NAME\\NAME.rules.ini).
+NAME is a protocol: its format and its rules (protocols{_SEP}NAME{_SEP}NAME.rules.ini).
 The command gives the port; no file holds one. --rules OTHER selects another
-rules file of the protocol (protocols\\NAME\\OTHER.rules.ini).
+rules file of the protocol (protocols{_SEP}NAME{_SEP}OTHER.rules.ini).
 Where a session is expected, NAME lists the protocol's sessions on every port;
 NAME@PORT lists one port's, and a session folder works too.
-A saved run or send (saved\\LAB.run, saved\\LAB.send) holds command lines, one
+A saved run or send (saved{_SEP}LAB.run, saved{_SEP}LAB.send) holds command lines, one
 per line; each line also works as a plain command.
 
 Everything SIRR writes is in the data folder: protocols, settings.ini (the

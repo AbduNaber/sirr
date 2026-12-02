@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.4
+
+- **Several live tabs on a slow machine:** each look held the session's lock alone until its
+  answer was written, so on a slow machine or file system (Windows) the looks of several tabs
+  went one after the other: 9 tabs got about 1 update a second each, 1 tab about 8. A refresh,
+  which reads what is new and changes what is kept, still runs alone; the looks that waited
+  for it now read and answer together.
+- **`sirr --help` on Linux and macOS** wrote the paths of the data folder with Windows separators
+  (`protocols\NAME\NAME.ini`); it writes them as the system does.
+- **README:** rewritten: a hexpat example, how the parts connect, install for each system (the
+  Windows package and the `.vsix` are on GitHub Releases), rules, commands, the data folder and
+  how to run the tests.
+- **Tests:** the capacity tests take the fastest of 3 rounds (another process or a busy disk
+  only slows a round); CONTRIBUTING.md runs the timing tests alone, as continuous integration
+  does.
+
 ## 1.0.3
 
 - **A start after a stop on Windows** (Monitor's Start, VS Code, `/api/start`) could show the

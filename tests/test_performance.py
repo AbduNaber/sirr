@@ -32,6 +32,11 @@ pytestmark = pytest.mark.performance
 
 WriteConfig = Callable[..., Path]
 REQUIRED_HEADROOM = 3.0
+# A capacity is the fastest of a few rounds: other processes, a slow virtual machine or a busy
+# disk only take time from a round, while slower code is slower in every round. On a Windows
+# runner one round of processing once gave 575 msg/s (2.9x) and one of recording 182 msg/s, with
+# the other rounds and runs of the same code well above 3x.
+CAPACITY_ROUNDS = 3
 
 
 def test_payloads_cover_the_expected_size_range() -> None:
@@ -80,13 +85,17 @@ def test_sustained_expected_traffic_with_recording_and_rules(
 
 
 def test_processing_capacity_has_headroom() -> None:
-    measurement = measure_processing(realistic_payloads(300))
-    assert measurement.rate >= REQUIRED_HEADROOM * TARGET_RATE, str(measurement)
+    payloads = realistic_payloads(300)
+    rounds = [measure_processing(payloads) for _ in range(CAPACITY_ROUNDS)]
+    best = max(rounds, key=lambda measurement: measurement.rate)
+    assert best.rate >= REQUIRED_HEADROOM * TARGET_RATE, "\n".join(map(str, rounds))
 
 
 def test_recording_capacity_has_headroom(tmp_path: Path) -> None:
-    measurement = measure_recording(realistic_payloads(300), tmp_path)
-    assert measurement.rate >= REQUIRED_HEADROOM * TARGET_RATE, str(measurement)
+    payloads = realistic_payloads(300)
+    rounds = [measure_recording(payloads, tmp_path / f"round-{n}") for n in range(CAPACITY_ROUNDS)]
+    best = max(rounds, key=lambda measurement: measurement.rate)
+    assert best.rate >= REQUIRED_HEADROOM * TARGET_RATE, "\n".join(map(str, rounds))
 
 
 def test_rendering_fits_the_refresh_interval() -> None:

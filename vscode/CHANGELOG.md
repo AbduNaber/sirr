@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- Several live session tabs on a slow machine update together (the server lets their looks read at the same time).
+
 ## 1.0.3
 
 - Start on Windows, right after a stop of the same runs, shows the check line of this start.

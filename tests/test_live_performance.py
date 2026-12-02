@@ -203,6 +203,11 @@ def test_nine_live_tabs_look_as_often_as_one(tabs: dict[int, TabsResult]) -> Non
 # 40 ms of the 80 ms between looks, room left for a slow machine (at 30 ms an Ubuntu runner fell
 # just short). The look before the change could not pass: 1000 / 20 / 9 = 5.6 a second.
 SLOW_REFRESH_SECONDS = 0.02
+# Here a look also waits for the looks that read before its refresh may begin (the refresh runs
+# alone), and the 9 tabs, the server and the writer are one process: on a Windows runner 9 tabs
+# got 0.72 of 1 tab (8.4 and 11.7 looks/s). Serial looks give far less: 0.13 (1.1 and 8.3) when
+# each look held the lock alone to its end, 0.31 (3.6 and 11.5) when each read again in turn.
+SLOW_TAB_SHARE = 0.6
 
 
 def test_nine_live_tabs_look_as_often_as_one_on_a_slow_file_system(tmp_path: Path,
@@ -228,7 +233,7 @@ def test_nine_live_tabs_look_as_often_as_one_on_a_slow_file_system(tmp_path: Pat
         finally:
             recording.stop()
     assert one.failures == 0 and nine.failures == 0, (one.errors, nine.errors)
-    assert nine.looks_per_tab >= TAB_SHARE * one.looks_per_tab, \
+    assert nine.looks_per_tab >= SLOW_TAB_SHARE * one.looks_per_tab, \
         f"looks/s of each tab: 1 tab {one.looks_per_tab:.1f}, 9 tabs {nine.looks_per_tab:.1f}"
 
 
