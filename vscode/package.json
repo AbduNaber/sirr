@@ -572,6 +572,11 @@
         "category": "SIRR"
       },
       {
+        "command": "sirr.session.compare",
+        "title": "Select for compare",
+        "category": "SIRR"
+      },
+      {
         "command": "sirr.session.watch",
         "title": "Watch",
         "category": "SIRR"
@@ -1291,6 +1296,10 @@
           "when": "false"
         },
         {
+          "command": "sirr.session.compare",
+          "when": "false"
+        },
+        {
           "command": "sirr.session.watch",
           "when": "false"
         },
@@ -1509,6 +1518,11 @@
           "command": "sirr.session.together",
           "when": "webviewId == 'sirr.session' && webviewSection == 'row'",
           "group": "1_message@2"
+        },
+        {
+          "command": "sirr.session.compare",
+          "when": "webviewId == 'sirr.session' && webviewSection == 'row'",
+          "group": "1_message@3"
         },
         {
           "command": "sirr.session.replayFrom",

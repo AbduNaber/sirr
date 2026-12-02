@@ -259,7 +259,7 @@ const TAB_KEYS = [
   { group: 1, key: "F8", what: "the next anomaly (VS Code's key for the next problem)", session: true },
   { group: 1, key: "Shift+F8", what: "the previous anomaly", session: true },
   { group: 1, key: "a", what: "all messages, or only the anomalies", session: true },
-  { group: 1, key: "Esc", what: "close the rule filter: all messages again", session: true },
+  { group: 1, key: "Esc", what: "end the comparison of two messages; else close the rule filter: all messages again", session: true },
   { group: 2, key: "f", what: "choose a field and chart it in the Field panel", session: true },
   { group: 2, key: "]", what: "the next change of the selected field", session: true },
   { group: 2, key: "[", what: "the previous change of the selected field", session: true },

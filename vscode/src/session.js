@@ -62,7 +62,7 @@ function sessionHtml(nonceText, cspSource, scriptUri, styleUri, lookUri) {
     <div class="right">
       <div class="hits" id="hits"></div>
       <div class="sec"><span id="msgTitle">Message</span><span class="r">
-        <button class="ib" data-a="expand" title="Expand all (e)" aria-label="Expand all (e)">${uiIconInline("expand-all")}</button><button class="ib" data-a="collapse" title="Collapse all (c)" aria-label="Collapse all (c)">${uiIconInline("collapse-all")}</button></span>
+        <button class="ib" id="cmpBtn" data-a="compare" title="Compare: marks this message; select another one (or Ctrl+click a row) to see what differs. Again: end it" aria-label="Compare with another message">⇄</button><button class="ib" data-a="expand" title="Expand all (e)" aria-label="Expand all (e)">${uiIconInline("expand-all")}</button><button class="ib" data-a="collapse" title="Collapse all (c)" aria-label="Collapse all (c)">${uiIconInline("collapse-all")}</button></span>
         ${FIND_BOX}</div>
       <div class="msg" id="msg"></div>
     </div>
@@ -693,6 +693,8 @@ function registerSessionCommands(context, tabs) {
     "sirr.session.copyPath": ctx => { if (ctx && ctx.field) vscode.env.clipboard.writeText(String(ctx.field)); },
     "sirr.copyRow": ctx => { if (ctx && ctx.row) vscode.env.clipboard.writeText(String(ctx.row)); },
     "sirr.session.copyJson": ctx => tabs.copyJson(ctx),
+    // Select for compare (a row's menu): that message is compared with the selected one
+    "sirr.session.compare": ctx => { if (ctx && ctx.session && ctx.n >= 0) tabs.tell(String(ctx.session), "compare", Number(ctx.n)); },
     "sirr.session.showOnlyValue": ctx => tabs.valueFilter(ctx),  // The value filter
     "sirr.field.copyPoint": ctx => tabs.copyPoint(ctx),
     "sirr.openInSessionTab": ctx => {  // a row of Together (its ↗); a field of a column, that field selected too

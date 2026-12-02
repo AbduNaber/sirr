@@ -130,6 +130,17 @@ function valueText(v) {
   return JSON.stringify(v);
 }
 
+/** Two messages compared (Ctrl+click a row, ⇄): the leaves of the selected message `now` that
+    differ from the compared message `ref` (or that it has not), and the paths only `ref` has. */
+function compareLeaves(now, ref) {
+  let differ = 0; const only = [];
+  for (const [p, v] of Object.entries(now)) if (!(p in ref) || JSON.stringify(ref[p]) !== JSON.stringify(v)) differ++;
+  for (const p of Object.keys(ref)) if (!(p in now)) only.push(p);
+  return { differ, only };
+}
+/** The time from the compared message to the selected one: "+1.250 s", "-0.004 s". */
+function compareTime(us) { const s = us / 1e6; return `${s < 0 ? "-" : "+"}${Math.abs(s).toFixed(3)} s`; }
+
 /** The next message to stop at from ``from`` in direction ``dir``: an anomaly of a kind shown. */
 function nextAnomaly(status, count, from, dir, kinds, visible, delta) {
   if (visible) {
@@ -727,7 +738,7 @@ function anchorShift(anchor, topOf, edge) {
   return 0;
 }
 
-if (typeof module !== "undefined") module.exports = { panelReconcile, morph, anchorTake, anchorShift, warningsLine, NO_MENU, protocolsOf, schemaTypeText, schemaTree, structureTitle, findWords, findAgrees, messageRows, structureRows, findOn, findStep, findCountText,
+if (typeof module !== "undefined") module.exports = { compareLeaves, compareTime, panelReconcile, morph, anchorTake, anchorShift, warningsLine, NO_MENU, protocolsOf, schemaTypeText, schemaTree, structureTitle, findWords, findAgrees, messageRows, structureRows, findOn, findStep, findCountText,
   filterSelection, rulesNotice, hitsLine, bytesPart, menuContext, rowCopyText, indexColumns, appendColumns, takeIndex, parseExactJson, visibleOf, visibleState, visibleOn, tally, tallyOn, rowSummary, timeText, leaves, valueText, nextAnomaly, nearestTs, ruleStore, addLatest, addPage, ruleQuery, ruleNote, deltaOf, deltaMore, RULE_LIMIT,
   isValueFilter, filterRequest, filterLook, filterChip, valueNote, filterNote,
   shiftColumns, tallyShift, visibleShift, storeShift, deltaShift, rowsShift, takeDrops, DROPS_LIMIT, BLOCK,
@@ -768,6 +779,8 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     structure: null, noMessage: false, structToggled: {},
     // D-55: the list of the message's warnings is open below their line (kept for the next messages, and in the tab's state)
     warnOpen: saved.warnOpen === true,
+    // The message compared with the selected one (Ctrl+click a row, ⇄; -1: none) and its answer ({n, record, error}).
+    cmp: -1, cmpMsg: null,
   };
   /* D-53 point 2: the search box. `words` (findWords) and `wordsKey` of the box; `source` the tree
      its rows (`rows`) were made of (S.message or S.structure: made again only when it changes);
@@ -958,6 +971,7 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     S.pausedAt = Math.max(0, S.pausedAt - removed);
     S.hitsFor = -1;
     if (S.messageFor >= 0) { S.messageFor -= removed; if (S.messageFor < 0) { S.message = null; S.messageFor = -1; } }
+    if (S.cmp >= 0) { S.cmp -= removed; if (S.cmp < 0) { S.cmp = -1; S.cmpMsg = null; } else if (S.cmpMsg) S.cmpMsg.n = S.cmp; }
     S.removedNote = "";
     if (S.sel >= 0) {
       if (sel < 0 && !(S.live && S.follow)) {
@@ -984,6 +998,7 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     S.message = null; S.messageFor = -1; S.anchor = null; S.removedNote = "";
     S.places = []; S.changes = null;  // Places and changes by the old numbers
     S.lit.clear(); S.litN = -1;
+    S.cmp = -1; S.cmpMsg = null;  // by the old numbers
   }
   /** The next look at a session that is being recorded; at its end, the tab is told once. */
   function schedule(atOnce) {
@@ -1253,16 +1268,16 @@ if (typeof acquireVsCodeApi === "function") (function page() {
       const n = at(i), r = rowData(n);
       if (!r && S.status[n] !== undefined) rowOf(n);
       // The html of a row is made again only when its data, its selection or its mark changed.
-      const sel = n === S.sel, delta = Boolean(S.delta && S.delta.set.has(n)), old = S.rowHtml.get(n);
-      let html = old && old.r === r && old.sel === sel && old.delta === delta && old.ts === S.ts[n] && old.st === S.status[n] && old.ended === ended ? old.html : null;
+      const sel = n === S.sel, cmp = n === S.cmp, delta = Boolean(S.delta && S.delta.set.has(n)), old = S.rowHtml.get(n);
+      let html = old && old.r === r && old.sel === sel && old.cmp === cmp && old.delta === delta && old.ts === S.ts[n] && old.st === S.status[n] && old.ended === ended ? old.html : null;
       if (html === null) {
         let [cls, mark, text] = rowSummary(S.status[n], r);
         if (!mark && delta) { cls = "c"; mark = "Δ"; }
         // Its menu (Replay from #N… only when the session has ended)
         const ctx = menuContext("row", { session: S.path, n, ts: S.ts[n], row: rowCopyText(n, S.ts[n], mark, text), sirrEnded: ended });
-        html = `<div class="row ${sel ? "sel" : ""}" data-n="${n}" data-vscode-context="${esc(ctx)}"><span>#${(n + 1).toLocaleString("en-US")}</span><span class="t">${timeText(S.ts[n])}</span><span class="mk ${cls}">${mark}</span><span class="s ${cls}" title="${esc(text)}">${esc(text)}</span></div>`;
+        html = `<div class="row ${sel ? "sel" : ""}${cmp ? " cmp" : ""}" data-n="${n}" data-vscode-context="${esc(ctx)}"><span>#${(n + 1).toLocaleString("en-US")}</span><span class="t">${timeText(S.ts[n])}</span><span class="mk ${cls}">${mark}</span><span class="s ${cls}" title="${esc(text)}">${esc(text)}</span></div>`;
       }
-      made.set(n, { r, sel, delta, ts: S.ts[n], st: S.status[n], ended, html });
+      made.set(n, { r, sel, cmp, delta, ts: S.ts[n], st: S.status[n], ended, html });
       rows.push([n, Math.round(top + i * ROW - seen), html]);
     }
     S.rowHtml = made;
@@ -1494,10 +1509,13 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     messageAt = performance.now();
     S.structure = null; S.noMessage = false;
     const r = answer.record || {};
-    $("msgTitle").textContent = `Message #${(n + 1).toLocaleString("en-US")}`;
+    // Compared with another message (S.cmp): its values take the place of the previous message's
+    const comparing = S.cmp >= 0 && S.cmp !== n, ref = comparing && S.cmpMsg && S.cmpMsg.n === S.cmp && !S.cmpMsg.error ? S.cmpMsg.record : null;
+    $("msgTitle").textContent = `Message #${(n + 1).toLocaleString("en-US")}${comparing ? ` ⇄ #${(S.cmp + 1).toLocaleString("en-US")}` : ""}`;
+    cmpButton();
     if (S.removedNote && n !== S.sel) S.removedNote = "";
-    const prev = answer.previous ? leaves(answer.previous) : null;
-    drawLit = litFor(n, prev, r.fields ? leaves(r.fields) : null);
+    const prev = comparing ? (ref ? leaves(ref.fields || ref.partial_fields) : null) : answer.previous ? leaves(answer.previous) : null;
+    drawLit = comparing ? null : litFor(n, prev, r.fields ? leaves(r.fields) : null);
     const warned = {}; (r.warnings || []).forEach(w => { (warned[w.field] = warned[w.field] || []).push(w.message); });
     // D-55: the blocks of the panel, each with its key (a field's row: its path), the same html as before
     const blocks = [], seen = new Map();
@@ -1505,6 +1523,8 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     if (S.removedNote) add("removed", `<div class="note" id="removedNote">${esc(S.removedNote)}</div>`);
     add("info", `<div class="minfo">${timeText(S.ts[n])} · ${r.payload_size ?? S.length[n]} bytes · from ${esc(r.source_ip || "?")}:${esc(r.source_port ?? "")}</div>`);
     // D-55: the warnings one line, always there; their list below it while it is open
+    const compared = prev && comparing ? compareLeaves(leaves(r.fields || r.partial_fields), prev) : null;
+    if (S.cmp >= 0) add("compare", compareLine(n, compared));
     add("warnings", warningsLine(r.warnings, S.warnOpen));
     if (S.warnOpen) (r.warnings || []).forEach(w => { add(`w ${w.field} ${w.message}`, `<div class="alert w">⚠ ${esc(w.field)}: ${esc(w.message)}</div>`); });
     if (r.error) add("error", `<div class="alert e">✗ ${esc(r.error.kind)}: ${esc(r.error.message)}${r.error.offset != null ? ` (at byte ${r.error.offset})` : ""}${r.error.field_path ? ` · ${esc(r.error.field_path)}` : ""}</div>`);
@@ -1514,11 +1534,54 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     findUpdate(answer, () => messageRows(fields));  // D-53: only when the message or the words changed
     if (fields) tree(fields, "", 0, prev, warned, add);
     else if (!r.error && r.decode_status !== "unmatched") add("nofields", `<div class="note">No fields.</div>`);
+    // The fields only the compared message has (an optional field, a longer array)
+    if (compared) for (const p of compared.only.slice(0, 200))
+      add(`only ${p}`, `<div class="f chg" style="padding-left:8px" title="${esc(`${p}: only in #${S.cmp + 1}`)}"><span class="tw"></span><span class="k">${esc(p)}</span><span class="v mut">—</span><span class="old">← ${esc(valueText(prev[p]))}</span></div>`);
     // The place is kept for a draw of the same message, and following live; not when the find box
     // scrolls to its match, nor for another message chosen (its scroll as before).
     msgPut(blocks, !F.scroll && (P.drawnFor === n || (S.live && S.follow)));
     P.drawnFor = n;
     findDraw();
+  }
+  /** The line of a comparison above the tree: what is compared, the time between, how many fields differ. */
+  function compareLine(n, compared) {
+    const N = x => (x + 1).toLocaleString("en-US"), off = `<button class="ib" data-a="compareOff" title="End the comparison (Esc)" aria-label="End the comparison (Esc)">✕</button>`;
+    let text;
+    if (S.cmp === n) text = `#${N(n)} is marked for compare: select another message (or Ctrl+click its row) to compare it with this one.`;
+    else if (S.cmpMsg && S.cmpMsg.n === S.cmp && S.cmpMsg.error) text = `#${N(S.cmp)} could not be read: ${S.cmpMsg.error}`;
+    else if (!compared) text = `Compared with #${N(S.cmp)}…`;
+    else {
+      const d = compared.differ, o = compared.only.length;
+      text = `Compared with #${N(S.cmp)} (${compareTime(S.ts[n] - S.ts[S.cmp])}; ← its values) · ${d ? `${d.toLocaleString("en-US")} field${d === 1 ? "" : "s"} differ${d === 1 ? "s" : ""}` : "no field differs"}${o ? ` · ${o.toLocaleString("en-US")} only in #${N(S.cmp)}` : ""}`;
+    }
+    return `<div class="cmpline"><span class="lb">⇄ ${esc(text)}</span>${off}</div>`;
+  }
+  /** Ctrl+click a row, ⇄, Select for compare: message `n` is compared with the selected one; the
+      same message again ends the comparison. The selected message and the keys stay as they are. */
+  function compareWith(n) {
+    if (!(n >= 0 && n < S.count) || n === S.cmp) { compareOff(); return; }
+    S.cmp = n; S.cmpMsg = null;
+    need({ rows: true }); frame();
+    if (S.message) drawMessage();
+    compareLoad(n);
+  }
+  function compareOff() {
+    if (S.cmp < 0) return false;
+    S.cmp = -1; S.cmpMsg = null;
+    need({ rows: true }); frame();
+    if (S.message) drawMessage(); else cmpButton();
+    return true;
+  }
+  /** ⇄ in the Message header is pressed while a message is compared. */
+  function cmpButton() { const b = $("cmpBtn"); if (b) b.classList.toggle("on", S.cmp >= 0); }
+  async function compareLoad(n) {
+    const gen = S.gen;
+    let got;
+    try { got = { n, record: parseExactJson(await call("message", { path: S.path, n }, "text")).record || {} }; }
+    catch (e) { got = { n, record: {}, error: String(e && e.message || e) }; }
+    if (gen !== S.gen || S.cmp !== n) return;  // numbered again, or another message meanwhile
+    S.cmpMsg = got;
+    if (S.message) drawMessage();
   }
   /** The blocks into the panel in place; with `keepPlace`, the block at its top stays where it is. */
   function msgPut(blocks, keepPlace) {
@@ -1731,6 +1794,7 @@ if (typeof acquireVsCodeApi === "function") (function page() {
       S.mode = "all"; setFilter();
     }
     else if (name === "select") select(Number(arg), "center");
+    else if (name === "compare") compareWith(Number(arg));  // Select for compare (a row's menu)
     else if (name === "selectTs") { const n = nearestTs(S.ts, S.count, Number(arg)); if (n >= 0) select(n, "center"); }
     else if (name === "delta") {
       // Numbers of another first data file than the tab's (one of the two did not
@@ -1776,13 +1840,21 @@ if (typeof acquireVsCodeApi === "function") (function page() {
         S.warnOpen = !S.warnOpen; vscode.setState({ ...(vscode.getState() || {}), warnOpen: S.warnOpen }); drawMessage();
       }
       else if (act === "follow") follow();
+      else if (act === "compare") { if (!compareOff()) compareWith(S.sel); }  // ⇄: the selected message is marked; again: off
+      else if (act === "compareOff") compareOff();
       else if (act === "expand") allBranches(true); else if (act === "collapse") allBranches(false);
       else if (act === "ruleHits") post({ type: "ruleHits" });  // the line of the rule hits: the Rule hits view comes forward
       else if (act === "key") post({ type: "key", key: v });  // 0.23.4: the f and w keys as buttons (D: the panel comes forward)
       else if (act === "findNext") findGo(1); else if (act === "findPrev") findGo(-1);  // D-53: ↓ ↑ of the search box
       return;
     }
-    const row = t.closest(".row"); if (row) { select(Number(row.getAttribute("data-n"))); $("list").focus(); return; }
+    const row = t.closest(".row");
+    if (row) {
+      // Ctrl+click (Cmd+click): compare that message with the selected one; the selection stays
+      if (event.ctrlKey || event.metaKey) { if (S.sel < 0) select(Number(row.getAttribute("data-n"))); else compareWith(Number(row.getAttribute("data-n"))); }
+      else select(Number(row.getAttribute("data-n")));
+      $("list").focus(); return;
+    }
     // D-53: while searching, a branch opened or closed is kept apart (F.toggled): the box emptied, the user's own come back
     const br = t.closest("[data-branch]"); if (br) { const p = br.getAttribute("data-branch") || ""; const cur = br.querySelector(".tw").textContent === "⌄"; (F.words.length ? F.toggled : S.toggled)[p] = !cur; drawMessage(); return; }
     const sb = t.closest("[data-sbranch]"); if (sb) { const p = sb.getAttribute("data-sbranch") || ""; const cur = sb.querySelector(".tw").textContent === "⌄"; (F.words.length ? F.toggled : S.structToggled)[p] = !cur; drawStructure(); return; }
@@ -1859,7 +1931,7 @@ if (typeof acquireVsCodeApi === "function") (function page() {
     }
     else if (k === "n" || k === "F8") { handled(); next(back ? -1 : 1); }
     else if (k === "a") { handled(); command("toggleAnomalies"); }
-    else if (k === "Escape") { if (S.rule) { handled(); S.rule = null; S.mode = "all"; setFilter(); } }
+    else if (k === "Escape") { if (S.cmp >= 0) { handled(); compareOff(); } else if (S.rule) { handled(); S.rule = null; S.mode = "all"; setFilter(); } }
     else if (k === "e") { handled(); allBranches(true); } else if (k === "c") { handled(); allBranches(false); }
     else if (["g", "f", "d", "w", "t", "p", "s", "r"].includes(k)) { handled(); post({ type: "key", key: k }); }  // D-41: s and r of a live view
     else if (k === "?") { handled(); keysToggle("session"); }  // the keys guide

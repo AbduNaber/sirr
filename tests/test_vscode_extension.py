@@ -2388,9 +2388,10 @@ def _webview_menu(facts: dict[str, Any]) -> list[str]:
 
 
 TAB_MENUS = {  # (webviewId, webviewSection, more context): the items in order
-    ("sirr.session", "row", True): ["sirr.session.showBytes", "sirr.session.together", "sirr.session.replayFrom",
-                                    "sirr.copyRow", "sirr.session.copyJson"],
-    ("sirr.session", "row", False): ["sirr.session.showBytes", "sirr.session.together", "sirr.copyRow", "sirr.session.copyJson"],
+    ("sirr.session", "row", True): ["sirr.session.showBytes", "sirr.session.together", "sirr.session.compare",
+                                    "sirr.session.replayFrom", "sirr.copyRow", "sirr.session.copyJson"],
+    ("sirr.session", "row", False): ["sirr.session.showBytes", "sirr.session.together", "sirr.session.compare",
+                                     "sirr.copyRow", "sirr.session.copyJson"],
     # the value filter; D-53: What changes here after the chart, 9 items (no limit of 8 now);
     # Watch first (10 items); a branch and the structure with no message:
     # tests/test_vscode_what_changes_here.py, tests/test_vscode_watch.py
@@ -2433,7 +2434,8 @@ def test_the_menus_in_the_tabs_in_the_manifest() -> None:
     assert {c: titles[c] for c in {m["command"] for m in menu}} == {
         "sirr.session.showBytes": "Show bytes (p)", "sirr.session.together": "Open in Together (t)",
         "sirr.session.replayFrom": "Replay from this message…", "sirr.copyRow": "Copy row",
-        "sirr.session.copyJson": "Copy message as JSON", "sirr.session.chartThisField": "Chart this field (f)",
+        "sirr.session.copyJson": "Copy message as JSON", "sirr.session.compare": "Select for compare",
+        "sirr.session.chartThisField": "Chart this field (f)",
         "sirr.session.whatChangesHere": "What changes here", "sirr.session.watch": "Watch",
         "sirr.session.changesAsAnomalies": "Changes as anomalies (d)", "sirr.session.nextChange": "Next change (])",
         "sirr.session.previousChange": "Previous change ([)", "sirr.session.addRule": "Add a rule for this field…",
@@ -2452,7 +2454,7 @@ def test_the_menus_in_the_tabs_in_the_manifest() -> None:
     # the commands that need a menu's context are not in the Command Palette; the ones with a
     # palette form stay in it (on an active session tab)
     palette = {m["command"]: m["when"] for m in manifest["menus"]["commandPalette"]}
-    for command in ("sirr.session.replayFrom", "sirr.copyRow", "sirr.session.copyJson", "sirr.session.chartThisField",
+    for command in ("sirr.session.replayFrom", "sirr.copyRow", "sirr.session.copyJson", "sirr.session.compare", "sirr.session.chartThisField",
                     "sirr.session.whatChangesHere", "sirr.session.watch", "sirr.session.addRule", "sirr.session.showOnlyValue", "sirr.session.copyValue", "sirr.session.copyPath", "sirr.session.openRule",
                     "sirr.field.copyPoint", "sirr.openInSessionTab"):
         assert palette[command] == "false", command
@@ -3738,7 +3740,7 @@ def test_the_value_filter_in_the_manifest_and_the_sources() -> None:
     assert "const asked = spec.rule || spec.value, page = spec.rule ? a.rule : spec.value ? a.value : undefined;" in page
     assert '${esc(filterChip(S.rule, S.ruleSel))}</button>${filterNote(S.ruleMsgs, S.ruleSel)' in page
     assert 'aria-pressed="${S.mode === "anom" || (!!S.rule && !isValueFilter(S.ruleSel))}"' in page
-    assert 'else if (k === "Escape") { if (S.rule) { handled(); S.rule = null; S.mode = "all"; setFilter(); } }' in page
+    assert 'else if (S.rule) { handled(); S.rule = null; S.mode = "all"; setFilter(); } }' in page  # after a comparison (Esc ends it first)
     # a rule chosen (a hit of the Rule hits view, a CodeLens) sets S.ruleSel too: it ends a value filter, and the value filter ends it
     assert 'S.rule = S.rule === id || !id ? null : id; S.ruleSel = S.rule ? { rule: id } : null;' in page
     assert "S.ruleSel = arg ? { field: arg.field, when: arg.when || \"\" } : null;" in page

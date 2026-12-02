@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Two messages compared in the session tab: Ctrl+click (Cmd+click) a row, ⇄ in the Message
+  header or Select for compare in a row's menu; the panel marks the fields that differ, with the
+  other message's value. Esc ends it.
+
 ## 1.0.7
 
 - No change in the extension; it is licensed under the GNU General Public License, version 3 or later.

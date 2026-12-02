@@ -1607,3 +1607,49 @@ def test_the_vscode_bytes_view_names_the_field_under_the_mouse(page: DevTools) -
     assert page.wait_for("document.querySelectorAll('#dump .l').length === 1")
     assert over("i", 0)["title"] == "fields not known for this message"
     assert not [m for m in page.evaluate("window.posted") if m.get("type") == "page error"]
+
+
+def test_the_vscode_session_tab_compares_two_messages(page: DevTools, served: tuple[ReportServer, Path]) -> None:
+    """Ctrl+click a row: that message is compared with the selected one, which stays selected;
+    the fields that differ are marked with its value, the ones only it has listed; again, ⇄ or
+    Esc end it, and the keys keep comparing each message selected with it."""
+    server, session = served
+    path = session.relative_to(server.root).as_posix()
+    _session_tab(page, server, path)
+    title = "document.getElementById('msgTitle').textContent"
+    line = "(document.querySelector('#msg .cmpline') || {textContent: null}).textContent"
+    assert page.wait_for(f"{LISTED} === {MESSAGES} && {title} === 'Message #1'")
+    page.evaluate("window.postMessage({type: 'command', name: 'select', arg: 2})")
+    assert page.wait_for(f"{title} === 'Message #3'")
+
+    def ctrl_click(n: int) -> None:
+        page.evaluate(f"document.querySelector('#spacer .row[data-n=\"{n}\"]').dispatchEvent("
+                      "new MouseEvent('click', {bubbles: true, ctrlKey: true}))")
+
+    ctrl_click(22)  # #23 has a second sample (a warning): #3 has not
+    assert page.wait_for(f"{title} === 'Message #3 ⇄ #23' && /fields? differs?/.test({line})"), page.evaluate(line)
+    text = page.evaluate(line)
+    assert "Compared with #23 (-5.000 s" in text and "only in #23" in text, text
+    assert page.evaluate("document.querySelector('#spacer .row.sel').dataset.n") == "2"  # the selection stays
+    assert page.evaluate("document.querySelector('#spacer .row.cmp').dataset.n") == "22"
+    assert page.evaluate("document.getElementById('cmpBtn').classList.contains('on')")
+    # a field that differs shows the compared message's value after ←
+    old = page.evaluate("[...document.querySelectorAll('#msg .f.chg')].map(f => f.textContent)")
+    assert any("sequence" in f and "← 22" in f for f in old), old
+    assert any(f.startswith("samples[1]") for f in old), old  # only in #23
+    # ↓ keeps comparing the next message with #23
+    page.evaluate("document.getElementById('list').focus(); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}))")
+    assert page.wait_for(f"{title} === 'Message #4 ⇄ #23'")
+    ctrl_click(22)  # again: ended
+    assert page.wait_for(f"{title} === 'Message #4' && {line} === null && !document.querySelector('#spacer .row.cmp')")
+    # ⇄ marks the selected message; another selected is compared with it; Esc ends it
+    page.evaluate("document.getElementById('cmpBtn').click()")
+    assert page.wait_for(f"/is marked for compare/.test({line})"), page.evaluate(line)
+    page.evaluate("window.postMessage({type: 'command', name: 'select', arg: 9})")
+    assert page.wait_for(f"{title} === 'Message #10 ⇄ #4' && /Compared with #4 \\(\\+1\\.500 s/.test({line})"), page.evaluate(line)
+    page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
+    assert page.wait_for(f"{title} === 'Message #10' && {line} === null")
+    # Select for compare, from a row's menu (the extension sends the command)
+    page.evaluate("window.postMessage({type: 'command', name: 'compare', arg: 0})")
+    assert page.wait_for(f"{title} === 'Message #10 ⇄ #1'")
+    assert not any(m["type"] == "page error" for m in page.evaluate("window.posted"))

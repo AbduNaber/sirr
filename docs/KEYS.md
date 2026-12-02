@@ -39,7 +39,7 @@ the key without Shift: Shift goes the other way, or further.
 | `/` | find a field | — | — | — | ✓ |
 | `?` | the list of the keys (in VS Code a guide over the tab; `?` or `Esc` closes it) | — | ✓ | ✓ | ✓ |
 | `m` | the Monitor screen | — | — | — | ✓ |
-| `Esc` | close what is open (a rule filter, a list, Together, Monitor); leave a text box | — | ✓ (the rule filter) | — | ✓ |
+| `Esc` | close what is open (a rule filter, a list, Together, Monitor); leave a text box | — | ✓ (the comparison of two messages, then the rule filter) | — | ✓ |
 | `s` | new session: end the session, keep it, start the next one (the whole port) | ✓ (live view) | ✓ (live view; also the "…" menu: New session) | — | — |
 | `r` | reset: after a question, end the session, move it to the trash, start the next one (the whole port) | ✓ (live view; the question: `y`) | ✓ (live view; a modal question; also the "…" menu: Reset…) | — | — (the Reload button stays) |
 | `y` | yes to the question asked | ✓ | — | — | — |

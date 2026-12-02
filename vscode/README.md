@@ -108,11 +108,21 @@ the trash (Move to trash…).
   number. A number, a time, `+5` / `-5` and `+10s` / `-10s` work as before; other text filters
   the events that the list has. In a live view the list grows at its end while the session
   records. Together keeps its input box (no events).
+- **Two messages compared.** Ctrl+click (Cmd+click on macOS) a row: that message is
+  compared with the selected one, which stays selected. The same is ⇄ in the Message header
+  (it marks the selected message; then select another one) and Select for compare in a row's
+  menu. The compared row has a bar on its left; the panel's title reads "Message #12 ⇄ #5",
+  and a line above the tree says the time between them and how many fields differ. The fields
+  that differ are marked as a change is, with the compared message's value after ←; the fields
+  only it has are listed below the tree. ↑ ↓, `n` and the other moves keep comparing each
+  message selected with it (live too). Ctrl+click it again, ⇄, its ✕ or Esc ends the
+  comparison.
 - **The menus in the tabs** (D-38 point 11). A right-click gives a short menu
   (8 items at most) that does not repeat the click; an item with a key shows it, as "Show
   bytes (p)". Where a SIRR menu is shown, VS Code's Cut, Copy and Paste are not.
   - A row of the message list (it is selected first, as a click): Show bytes (p), Open in
-    Together (t) (at the row's time), Replay from this message… (a session that has ended:
+    Together (t) (at the row's time), Select for compare (see Two messages compared, below),
+    Replay from this message… (a session that has ended:
     the Replay input with `#N-#LAST` filled in), Copy row (number, time and the row text,
     tab separated), Copy message as JSON (all decoded fields, as the server wrote them: 64-bit
     numbers exact).
