@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- No change in the extension (the offline bundle's Windows installer is fixed).
+
 ## 1.0.5
 
 - Start of a run, with SIRR from source in a Windows virtual environment, no longer waits 30 s and fails.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6
+
+- **Offline bundle, Windows:** `install-windows.cmd` stopped with "C:\...\tools already exists":
+  the source has a `tools` folder of its own, and the installer made one again for Java and the
+  Kaitai Struct compiler. They now go into the existing folder. The installer marks its folder,
+  so that an installation that stopped halfway is removed and made again on the next run.
+
 ## 1.0.5
 
 - **Windows, SIRR from source in a virtual environment:** a run started through the report

@@ -4,8 +4,8 @@ Offline installation of SIRR on Windows; no network access is needed.
     install-windows.cmd [-Target DIR] [-Python PATH] [-Test]
 
 -Target defaults to %USERPROFILE%\sirr. An earlier installation made by this script
-(a folder with .venv\pyvenv.cfg and the pyproject.toml of sirr) is removed first and
-installed again; any other existing folder is never touched.
+(also one that stopped halfway) is removed first and installed again; any other
+existing folder is never touched.
 -Test runs the test suite after installing, as continuous integration runs it.
 -Python selects the interpreter. Without it, the first of "python", "py -3",
 "py -3.14" ... "py -3.11" that runs and is Python 3.11 to 3.14 is used.
@@ -71,11 +71,14 @@ $PythonProgram = $PythonCommand[0]
 $PythonArguments = @($PythonCommand | Select-Object -Skip 1)
 Write-Host "Python: $($PythonCommand -join ' ')"
 
+$Marker = ".sirr-offline-installation"
 if (Test-Path $Target) {
-    # Only an earlier installation of this script is replaced.
-    $Earlier = (Test-Path (Join-Path $Target ".venv\pyvenv.cfg")) -and
-               (Test-Path (Join-Path $Target "pyproject.toml")) -and
-               (Select-String -Path (Join-Path $Target "pyproject.toml") -Pattern '^name = "sirr"' -Quiet)
+    # Only an earlier installation of this script is replaced: one with its marker (also one
+    # that stopped halfway), or one of 1.0.5 and before (an environment and sirr's source).
+    $Old = (Test-Path (Join-Path $Target ".venv\pyvenv.cfg")) -and
+           (Test-Path (Join-Path $Target "pyproject.toml")) -and
+           (Select-String -Path (Join-Path $Target "pyproject.toml") -Pattern '^name = "sirr"' -Quiet)
+    $Earlier = (Test-Path (Join-Path $Target $Marker)) -or $Old
     if (-not $Earlier) { Fail "$Target exists and is not an earlier installation of this script; choose another directory with -Target" }
     Write-Host "Removing the earlier installation in $Target"
     try {
@@ -89,6 +92,7 @@ if (Test-Path $Target) {
 Write-Host "Installing into $Target"
 New-Item -ItemType Directory -Path $Target | Out-Null
 $Target = (Resolve-Path $Target).Path
+Set-Content -Path (Join-Path $Target $Marker) -Value "Made by install-windows.ps1 of the SIRR offline bundle; it replaces this folder." -Encoding Ascii
 Copy-Item -Path (Join-Path $Bundle "project\*") -Destination $Target -Recurse
 
 # --without-pip, then pip from the bundled wheel: no network and no ensurepip needed.
@@ -113,7 +117,8 @@ function Expand-Single([string]$Archive, [string]$Destination) {
 }
 
 $Tools = Join-Path $Target "tools"
-New-Item -ItemType Directory -Path $Tools | Out-Null
+# The source has a tools folder of its own (tools\build_vsix.py): Java and the compiler go beside it.
+New-Item -ItemType Directory -Path $Tools -Force | Out-Null
 $JavaArchive = Get-ChildItem (Join-Path $Bundle "tools\OpenJDK*windows*.zip") -ErrorAction SilentlyContinue | Select-Object -First 1
 $CompilerArchive = Get-ChildItem (Join-Path $Bundle "tools\kaitai-struct-compiler-*.zip") -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($JavaArchive) {

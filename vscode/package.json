@@ -2,7 +2,7 @@
   "name": "sirr",
   "displayName": "SIRR",
   "description": "Send, Inspect, Record, Replay: monitor binary UDP protocols with SIRR from VS Code.",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "publisher": "sirr",
   "icon": "media/logo.png",
   "license": "GPL-3.0-or-later",
